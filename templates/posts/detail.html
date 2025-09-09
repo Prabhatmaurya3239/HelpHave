@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ post.title }} - Community Help Board{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row g-5">
+        
+        <!-- Left Column (Images) -->
+        <div class="col-lg-6">
+            {% if post.images.all %}
+                <div class="border rounded p-3 mb-3">
+                    <!-- Main Image -->
+                    <img src="{{ post.images.first.image.url }}" 
+                         alt="{{ post.title }}" 
+                         class="img-fluid rounded w-100" id="mainImage">
+                </div>
+                {% if post.images.count > 1 %}
+                    <!-- Thumbnails -->
+                    <div class="d-flex flex-wrap gap-2">
+                        {% for image in post.images.all %}
+                            <img src="{{ image.image.url }}" 
+                                 alt="{{ post.title }}" 
+                                 class="img-thumbnail thumb-img" 
+                                 style="width: 80px; height: 80px; object-fit: cover; cursor: pointer;"
+                                 onclick="document.getElementById('mainImage').src=this.src">
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% else %}
+                <div class="border rounded p-5 text-center text-muted">
+                    <i class="bi bi-image" style="font-size:2rem;"></i>
+                    <p>No images available</p>
+                </div>
+            {% endif %}
+        </div>
+        
+        <!-- Right Column (Details) -->
+        <div class="col-lg-6">
+            <!-- Category + Post Type -->
+            <div class="mb-2">
+                <span class="badge bg-primary me-2">
+                    <i class="bi bi-folder-fill"></i> {{ post.category.name }}
+                </span>
+                <span class="badge 
+                    {% if post.post_type == 'sell' %}bg-warning text-dark
+                    {% elif post.post_type == 'lend' %}bg-success
+                    {% elif post.post_type == 'borrow' %}bg-info text-dark
+                    {% else %}bg-secondary{% endif %}">
+                    <i class="bi bi-tag-fill"></i> {{ post.get_post_type_display }}
+                </span>
+            </div>
+
+            <!-- Title -->
+            <h2 class="fw-bold">{{ post.title }}</h2>
+
+            <!-- Price -->
+            {% if post.price %}
+                <h3 class="text-success fw-bold my-3">
+                    <i class="bi bi-cash-stack"></i> ₹{{ post.price }}
+                </h3>
+            {% endif %}
+
+            <!-- Description -->
+            <p class="text-muted">{{ post.description|linebreaks }}</p>
+
+            <!-- Extra Info -->
+            <ul class="list-unstyled mt-3">
+                <li class="mb-2">
+                    <i class="bi bi-geo-alt-fill text-danger"></i> 
+                    <strong>Location:</strong> {{ post.location }}
+                </li>
+                <li class="mb-2">
+                    <i class="bi bi-calendar-plus text-primary"></i> 
+                    <strong>Posted:</strong> {{ post.created_at|date:"M d, Y" }}
+                </li>
+                {% if post.expire_at %}
+                <li class="mb-2">
+                    <i class="bi bi-clock text-warning"></i> 
+                    <strong>Expires:</strong> {{ post.expire_at|date:"M d, Y" }}
+                </li>
+                {% endif %}
+                <li>
+                    <i class="bi bi-circle-fill {% if post.status == 'active' %}text-success{% else %}text-secondary{% endif %}"></i> 
+                    <strong>Status:</strong> {{ post.status|title }}
+                </li>
+            </ul>
+
+            <!-- Action Buttons -->
+            <div class="d-grid gap-3 mt-4">
+                {% if user.is_authenticated %}
+                    {% if user == post.user %}
+                        <a href="{% url 'posts:edit' post.pk %}" class="btn btn-outline-secondary">
+                            ✏️ Edit Post
+                        </a>
+                        <a href="{% url 'chat:post_chat' post.pk %}" class="btn btn-outline-primary">
+                            💬 View Messages
+                        </a>
+                    {% else %}
+                        {% if post.status == 'active' %}
+                            <a href="{% url 'transactions:request' post.pk %}" class="btn btn-success btn-lg">
+                                {% if post.post_type == 'lend' %}📥 Request to Borrow
+                                {% elif post.post_type == 'sell' %}💰 Make Offer
+                                {% elif post.post_type == 'borrow' %}📤 Offer to Lend
+                                {% else %}🤝 Respond to Request{% endif %}
+                            </a>
+                            <a href="{% url 'chat:post_chat' post.pk %}" class="btn btn-outline-primary">
+                                <i class="bi bi-chat-dots"></i> Start Chat
+                            </a>
+                        {% else %}
+                            <button class="btn btn-secondary" disabled>
+                                ❌ Not Available
+                            </button>
+                        {% endif %}
+                    {% endif %}
+                {% else %}
+                    <a href="{% url 'users:login' %}" class="btn btn-warning">
+                        🔑 Login to Interact
+                    </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Seller Info -->
+    <div class="row mt-5">
+        <div class="col-lg-12">
+            <div class="card shadow-sm">
+                <div class="card-body d-flex align-items-center">
+                    <!-- Avatar -->
+                    {% if post.user.avatar %}
+                        <img src="{{ post.user.avatar.url }}" class="rounded-circle me-3" width="60" height="60">
+                    {% else %}
+                        <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center me-3" 
+                             style="width:60px; height:60px; font-size:20px;">
+                            {{ post.user.username|first|upper }}
+                        </div>
+                    {% endif %}
+                    
+                    <!-- User Info -->
+                    <div>
+                        <h5 class="card-title mb-1">{{ post.user.full_name }}</h5>
+                        <p class="text-muted mb-1">@{{ post.user.username }}</p>
+                        {% if post.user.average_rating > 0 %}
+                            <div class="text-warning">
+                                <i class="bi bi-star-fill"></i> {{ post.user.average_rating }} 
+                                <small class="text-muted">({{ post.user.total_reviews }} reviews)</small>
+                            </div>
+                        {% endif %}
+                        <a href="{% url 'reviews:user_reviews' post.user.pk %}" class="small text-decoration-none">
+                            <i class="bi bi-eye"></i> View Reviews
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

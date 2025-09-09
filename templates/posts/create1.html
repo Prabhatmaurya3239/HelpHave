@@ -1,0 +1,161 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Post{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0"><i class="bi bi-plus-circle me-2"></i>Create New Post</h4>
+                </div>
+                <div class="card-body">
+                    <form id="postForm" method="post" enctype="multipart/form-data" action="{% url 'posts:create' %}">
+                        {% csrf_token %}
+
+                        <!-- Title -->
+                        <div class="mb-3">
+                            <label for="{{ form.title.id_for_label }}" class="form-label">
+                                <i class="bi bi-card-text me-1"></i>{{ form.title.label }} *
+                            </label>
+                            {{ form.title }}
+                        </div>
+
+                        <!-- Description -->
+                        <div class="mb-3">
+                            <label for="{{ form.description.id_for_label }}" class="form-label">
+                                <i class="bi bi-file-text me-1"></i>{{ form.description.label }} *
+                            </label>
+                            {{ form.description }}
+                        </div>
+
+                        <!-- Category & Post Type -->
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.category.id_for_label }}" class="form-label">
+                                    <i class="bi bi-collection me-1"></i>{{ form.category.label }} *
+                                </label>
+                                {{ form.category }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.post_type.id_for_label }}" class="form-label">
+                                    <i class="bi bi-tag me-1"></i>{{ form.post_type.label }} *
+                                </label>
+                                {{ form.post_type }}
+                            </div>
+                        </div>
+
+                        <!-- Location & Price -->
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.location.id_for_label }}" class="form-label">
+                                    <i class="bi bi-geo-alt me-1"></i>{{ form.location.label }} *
+                                </label>
+                                {{ form.location }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label for="{{ form.price.id_for_label }}" class="form-label">
+                                    <i class="bi bi-currency-dollar me-1"></i>{{ form.price.label }}
+                                </label>
+                                {{ form.price }}
+                            </div>
+                        </div>
+
+                        <!-- Expire At -->
+                        <div class="mb-3">
+                            <label for="{{ form.expire_at.id_for_label }}" class="form-label">
+                                <i class="bi bi-calendar me-1"></i>{{ form.expire_at.label }}
+                            </label>
+                            {{ form.expire_at }}
+                        </div>
+
+                        <!-- Images Upload -->
+                        <div class="mb-3">
+                            <label for="{{ form.images.id_for_label }}" class="form-label">
+                                <i class="bi bi-images me-1"></i>{{ form.images.label }}
+                            </label>
+                            {{ form.images }}
+                            <ul id="imageList" class="list-group mt-2"></ul>
+                        </div>
+
+                        <!-- Buttons -->
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'posts:home' %}" class="btn btn-secondary">
+                                <i class="bi bi-arrow-left me-1"></i>Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-lg me-1"></i>Create Post
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+const form = document.getElementById("postForm");
+const input = document.getElementById("id_images");
+let filesArray = [];
+
+input.addEventListener("change", function() {
+    filesArray = Array.from(this.files);
+    renderList();
+});
+
+function renderList() {
+    const list = document.getElementById("imageList");
+    list.innerHTML = "";
+    filesArray.forEach((file, index) => {
+        const li = document.createElement("li");
+        li.className = "list-group-item d-flex justify-content-between align-items-center";
+
+        const fileInfo = document.createElement("span");
+        fileInfo.textContent = file.name;
+
+        const removeBtn = document.createElement("button");
+        removeBtn.className = "btn btn-sm btn-danger";
+        removeBtn.textContent = "Remove";
+        removeBtn.onclick = () => {
+            filesArray.splice(index, 1);
+            renderList();
+        };
+
+        li.appendChild(fileInfo);
+        li.appendChild(removeBtn);
+        list.appendChild(li);
+    });
+}
+
+form.addEventListener("submit", function(e) {
+    e.preventDefault(); // prevent default submit
+
+    const formData = new FormData(form);
+
+    // Append all selected images manually
+    filesArray.forEach(file => {
+        formData.append("images", file);
+    });
+
+    fetch(form.action, {
+        method: "POST",
+        body: formData,
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value
+        },
+    })
+    .then(response => response.json())
+    .then(data => {
+        if(data.success){
+            alert("✅ Post created successfully!");
+            window.location.href = data.redirect_url;
+        } else {
+            alert("❌ " + JSON.stringify(data.errors));
+        }
+    })
+    .catch(err => console.error(err));
+});
+</script>
+{% endblock %}

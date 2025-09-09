@@ -1,0 +1,224 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-tachometer-alt me-2"></i>Dashboard</h2>
+                <span class="text-muted">Welcome back, {{ user.username }}!</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Statistics Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="mb-0">{{ total_posts }}</h4>
+                            <p class="mb-0">Total Posts</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-clipboard-list fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="mb-0">{{ completed_transactions }}</h4>
+                            <p class="mb-0">Completed</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-check-circle fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card bg-warning text-dark">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="mb-0">{{ pending_requests }}</h4>
+                            <p class="mb-0">Pending Requests</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-clock fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-3 mb-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between">
+                        <div>
+                            <h4 class="mb-0">{{ co2_saved }}kg</h4>
+                            <p class="mb-0">CO₂ Saved</p>
+                        </div>
+                        <div class="align-self-center">
+                            <i class="fas fa-leaf fa-2x"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <!-- User Rating Card -->
+        <div class="col-md-4 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-star me-2"></i>Your Rating</h5>
+                </div>
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <h2 class="text-warning">{{ user_rating }}</h2>
+                        <div class="mb-2">
+                            {% for i in "12345" %}
+                                {% if forloop.counter <= user_rating %}
+                                    <i class="fas fa-star text-warning"></i>
+                                {% else %}
+                                    <i class="far fa-star text-muted"></i>
+                                {% endif %}
+                            {% endfor %}
+                        </div>
+                        <p class="text-muted">Based on {{ total_reviews }} review{{ total_reviews|pluralize }}</p>
+                    </div>
+                    <a href="{% url 'reviews:user_reviews' user.id %}" class="btn btn-outline-warning btn-sm">
+                        View All Reviews
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Quick Actions -->
+        <div class="col-md-4 mb-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-bolt me-2"></i>Quick Actions</h5>
+                </div>
+                <div class="card-body">
+                    <div class="d-grid gap-2">
+                        <a href="{% url 'posts:create' %}" class="btn btn-primary">
+                            <i class="fas fa-plus me-2"></i>Create New Post
+                        </a>
+                        <a href="{% url 'posts:home' %}" class="btn btn-outline-primary">
+                            <i class="fas fa-search me-2"></i>Browse Posts
+                        </a>
+                        <a href="{% url 'transactions:my_transactions' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-handshake me-2"></i>My Transactions
+                        </a>
+                        <a href="{% url 'chat:my_chats' %}" class="btn btn-outline-info">
+                            <i class="fas fa-comments me-2"></i>Messages
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Environmental Impact -->
+        <div class="col-md-4 mb-4">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="fas fa-leaf me-2"></i>Environmental Impact</h5>
+                </div>
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <i class="fas fa-leaf fa-3x text-success mb-2"></i>
+                        <h3 class="text-success">{{ co2_saved }}kg</h3>
+                        <p class="text-muted">CO₂ emissions saved</p>
+                    </div>
+                    <small class="text-muted">
+                        Every completed transaction saves approximately 2kg of CO₂ emissions by promoting reuse and reducing waste.
+                    </small>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Recent Activity -->
+    <div class="row">
+        <div class="col-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="fas fa-history me-2"></i>Recent Activity</h5>
+                </div>
+                <div class="card-body">
+                    {% if recent_transactions %}
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Post</th>
+                                        <th>Type</th>
+                                        <th>With</th>
+                                        <th>Status</th>
+                                        <th>Date</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for transaction in recent_transactions %}
+                                        <tr>
+                                            <td>
+                                                <strong>{{ transaction.post.title }}</strong>
+                                            </td>
+                                            <td>
+                                                {% if transaction.requester == user %}
+                                                    <span class="badge bg-primary">Requested</span>
+                                                {% else %}
+                                                    <span class="badge bg-info">Received</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if transaction.requester == user %}
+                                                    {{ transaction.owner.username }}
+                                                {% else %}
+                                                    {{ transaction.requester.username }}
+                                                {% endif %}
+                                            </td>
+                                            <td>
+                                                {% if transaction.status == 'pending' %}
+                                                    <span class="badge bg-warning">Pending</span>
+                                                {% elif transaction.status == 'accepted' %}
+                                                    <span class="badge bg-success">Accepted</span>
+                                                {% elif transaction.status == 'completed' %}
+                                                    <span class="badge bg-success">Completed</span>
+                                                {% elif transaction.status == 'rejected' %}
+                                                    <span class="badge bg-danger">Rejected</span>
+                                                {% endif %}
+                                            </td>
+                                            <td>{{ transaction.created_at|date:"M d, Y" }}</td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    {% else %}
+                        <div class="text-center py-4">
+                            <i class="fas fa-history fa-3x text-muted mb-3"></i>
+                            <p class="text-muted">No recent activity</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

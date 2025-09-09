@@ -1,0 +1,240 @@
+{% extends 'base.html' %}
+
+{% block title %}Chat - {{ post.title }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <!-- Post Info Header -->
+            <div class="card mb-3">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                          <h6 class="mb-1">
+    {% if post.post_type == 'offer' %}
+        <i class="fas fa-gift me-2"></i>
+    {% else %}
+        <i class="fas fa-hand-paper me-2"></i>
+    {% endif %}
+    {{ post.title }}
+</h6>
+
+                            <small class="text-muted">by {{ post.user.username }}</small>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <a href="{% url 'posts:detail' post.pk %}" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-eye me-1"></i>View Post
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Chat Interface -->
+            <div class="card">
+                <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0">
+                        <i class="fas fa-comments me-2"></i>Discussion
+                    </h5>
+                    <div class="d-flex align-items-center">
+                        <span class="badge bg-light text-dark me-2" id="onlineStatus">
+                            <i class="fas fa-circle text-success me-1"></i>Online
+                        </span>
+                        <button class="btn btn-sm btn-outline-light" onclick="refreshChat()">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <div class="card-body p-0">
+                    <div class="chat-container" style="height: 450px; overflow-y: auto; padding: 15px;" id="chatMessages">
+                        {% for message in messages %}
+                            <div class="message-item mb-3 {% if message.sender == request.user %}text-end{% endif %}" data-message-id="{{ message.id }}">
+                                <div class="d-inline-block p-3 rounded-3 {% if message.sender == request.user %}bg-primary text-white{% else %}bg-light border{% endif %}" style="max-width: 75%;">
+                                    <div class="d-flex align-items-center mb-1">
+                                        <div class="fw-bold small">{{ message.sender.username }}</div>
+                                        {% if message.sender == request.user %}
+                                            <i class="fas fa-check-double ms-2 small {% if message.is_read %}text-info{% else %}text-light{% endif %}"></i>
+                                        {% endif %}
+                                    </div>
+                                    <div class="message-content">{{ message.content|linebreaks }}</div>
+                                    <div class="small opacity-75 mt-1">{{ message.created_at|date:"M d, H:i" }}</div>
+                                </div>
+                            </div>
+                        {% empty %}
+                            <div class="text-center text-muted py-5" id="emptyState">
+                                <i class="fas fa-comment-slash fa-3x mb-3"></i>
+                                <p class="mb-0">No messages yet. Start the conversation!</p>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+                
+                <div class="card-footer bg-light">
+                    <form method="post" class="d-flex align-items-end" id="messageForm">
+                        {% csrf_token %}
+                        <div class="flex-grow-1 me-2">
+                            <textarea class="form-control" name="content" rows="2" placeholder="Type your message..." required id="messageInput"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary" id="sendButton">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </form>
+                    <div class="small text-muted mt-1">
+                        <span id="typingIndicator" class="d-none">
+                            <i class="fas fa-circle text-success"></i> Someone is typing...
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const chatMessages = document.getElementById('chatMessages');
+    const messageForm = document.getElementById('messageForm');
+    const messageInput = document.getElementById('messageInput');
+    const sendButton = document.getElementById('sendButton');
+    const emptyState = document.getElementById('emptyState');
+    let lastMessageId = {{ messages.last.id|default:0 }};
+    let isPolling = false;
+
+    // Auto-scroll to bottom
+    function scrollToBottom() {
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+
+    // Initial scroll
+    scrollToBottom();
+
+    // Handle form submission
+    messageForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        
+        const content = messageInput.value.trim();
+        if (!content) return;
+
+        // Disable form while sending
+        sendButton.disabled = true;
+        sendButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i>';
+        
+        // Send message via AJAX
+        fetch(window.location.href, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+            },
+            body: new URLSearchParams({
+                'content': content,
+                'csrfmiddlewaretoken': document.querySelector('[name=csrfmiddlewaretoken]').value
+            })
+        })
+        .then(response => {
+            if (response.ok) {
+                messageInput.value = '';
+                checkForNewMessages();
+            }
+        })
+        .finally(() => {
+            sendButton.disabled = false;
+            sendButton.innerHTML = '<i class="fas fa-paper-plane"></i>';
+        });
+    });
+
+    // Check for new messages
+    function checkForNewMessages() {
+        if (isPolling) return;
+        isPolling = true;
+
+        fetch(`/chat/api/messages/{{ post.id }}/?after=${lastMessageId}`)
+            .then(response => response.json())
+            .then(data => {
+                if (data.messages && data.messages.length > 0) {
+                    // Hide empty state if visible
+                    if (emptyState) {
+                        emptyState.style.display = 'none';
+                    }
+
+                    data.messages.forEach(message => {
+                        addMessageToChat(message);
+                        lastMessageId = Math.max(lastMessageId, message.id);
+                    });
+                    
+                    scrollToBottom();
+                }
+            })
+            .catch(error => console.error('Error checking for new messages:', error))
+            .finally(() => {
+                isPolling = false;
+            });
+    }
+
+    // Add message to chat
+    function addMessageToChat(message) {
+        const messageDiv = document.createElement('div');
+        const isCurrentUser = message.sender_username === '{{ request.user.username }}';
+        
+        messageDiv.className = `message-item mb-3 ${isCurrentUser ? 'text-end' : ''}`;
+        messageDiv.setAttribute('data-message-id', message.id);
+        
+        messageDiv.innerHTML = `
+            <div class="d-inline-block p-3 rounded-3 ${isCurrentUser ? 'bg-primary text-white' : 'bg-light border'}" style="max-width: 75%;">
+                <div class="d-flex align-items-center mb-1">
+                    <div class="fw-bold small">${message.sender_username}</div>
+                    ${isCurrentUser ? '<i class="fas fa-check-double ms-2 small text-light"></i>' : ''}
+                </div>
+                <div class="message-content">${message.content.replace(/\n/g, '<br>')}</div>
+                <div class="small opacity-75 mt-1">${message.created_at}</div>
+            </div>
+        `;
+        
+        chatMessages.appendChild(messageDiv);
+    }
+
+    // Global refresh function
+    window.refreshChat = function() {
+        checkForNewMessages();
+    };
+
+    // Auto-refresh every 3 seconds
+    setInterval(checkForNewMessages, 3000);
+
+    // Handle Enter key for sending messages
+    messageInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            messageForm.dispatchEvent(new Event('submit'));
+        }
+    });
+});
+</script>
+
+<style>
+.chat-container {
+    background: linear-gradient(to bottom, #f8f9fa 0%, #ffffff 100%);
+}
+
+.message-item {
+    animation: fadeIn 0.3s ease-in;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.message-content {
+    word-wrap: break-word;
+    white-space: pre-wrap;
+}
+
+#messageInput:focus {
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+}
+</style>
+{% endblock %}

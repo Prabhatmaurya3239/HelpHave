@@ -1,0 +1,170 @@
+{% extends 'base.html' %}
+
+{% block title %}Create Post{% endblock %}
+
+{% block content %}
+<div class="container my-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card shadow-sm">
+                <div class="card-header bg-primary text-white">
+                    <h4 class="mb-0">
+                        <i class="bi bi-plus-circle me-2"></i>Create New Post
+                    </h4>
+                </div>
+                <div class="card-body">
+                    <form id="postForm" enctype="multipart/form-data" action="{% url 'posts:create' %}">
+                        {% csrf_token %}
+
+                        <!-- Title -->
+                        <div class="mb-3">
+                            <label class="form-label">Title *</label>
+                            <input type="text" name="title" class="form-control" placeholder="Enter post title" required>
+                        </div>
+
+                        <!-- Description -->
+                        <div class="mb-3">
+                            <label class="form-label">Description *</label>
+                            <textarea name="description" class="form-control" rows="4" placeholder="Describe your item or request" required></textarea>
+                        </div>
+
+                        <!-- Category -->
+                        <div class="mb-3">
+                            <label class="form-label">Category *</label>
+                            <select name="category" class="form-select" required>
+                                {% for cat in categories %}
+                                    <option value="{{ cat.id }}">{{ cat.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Post Type -->
+                        <div class="mb-3">
+                            <label class="form-label">Type *</label>
+                            <select name="post_type" class="form-select" required>
+                                <option value="lend">Lend</option>
+                                <option value="borrow">Borrow Request</option>
+                                <option value="sell">Sell</option>
+                                <option value="request">Request</option>
+                                <option value="lost">Lost Item</option>
+                                <option value="found">Found Item</option>
+                                <option value="news">News/Announcement</option>
+                            </select>
+                        </div>
+
+                        <!-- Location -->
+                        <div class="mb-3">
+                            <label class="form-label">Location *</label>
+                            <input type="text" name="location" class="form-control" placeholder="Enter location" required>
+                        </div>
+
+                        <!-- Price -->
+                        <div class="mb-3">
+                            <label class="form-label">Price (₹)</label>
+                            <input type="number" name="price" class="form-control" step="0.01" placeholder="0.00">
+                        </div>
+
+                        <!-- Expire At -->
+                     <div class="mb-3">
+    <label class="form-label">Expires At</label>
+    <input 
+        type="datetime-local" 
+        name="expire_at" 
+        class="form-control"
+        value="{{ default_expire|default:'' }}"
+    >
+</div>
+                        <!-- Images -->
+                        <div class="mb-3">
+                            <label class="form-label">Images</label>
+                            <input type="file" id="id_images" name="images" multiple accept="image/*" class="form-control">
+                            <ul id="imageList" class="list-group mt-3"></ul>
+                        </div>
+
+                        <!-- Buttons -->
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'posts:home' %}" class="btn btn-secondary">
+                                <i class="bi bi-arrow-left me-1"></i>Cancel
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-lg me-1"></i>Create Post
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- JS for Preview & Submit -->
+<script>
+const form = document.getElementById("postForm");
+const input = document.getElementById("id_images");
+const imageList = document.getElementById("imageList");
+let filesArray = [];
+
+input.addEventListener("change", () => {
+    filesArray = Array.from(input.files);
+    renderList();
+});
+
+function renderList() {
+    imageList.innerHTML = "";
+    filesArray.forEach((file, index) => {
+        const li = document.createElement("li");
+        li.className = "list-group-item d-flex justify-content-between align-items-center";
+
+        const fileInfo = document.createElement("div");
+        fileInfo.textContent = file.name;
+
+        const removeBtn = document.createElement("button");
+        removeBtn.className = "btn btn-sm btn-danger";
+        removeBtn.textContent = "Remove";
+        removeBtn.onclick = () => {
+            filesArray.splice(index, 1);
+            renderList();
+        };
+
+        li.appendChild(fileInfo);
+        li.appendChild(removeBtn);
+        imageList.appendChild(li);
+    });
+}
+
+// Submit form via JS
+form.addEventListener("submit", (e) => {
+    e.preventDefault();
+
+    const formData = new FormData();
+    formData.append("title", form.title.value);
+    formData.append("description", form.description.value);
+    formData.append("category", form.category.value);
+    formData.append("post_type", form.post_type.value);
+    formData.append("location", form.location.value);
+    formData.append("price", form.price.value);
+    formData.append("expire_at", form.expire_at.value);
+    formData.append("csrfmiddlewaretoken", form.querySelector('[name=csrfmiddlewaretoken]').value);
+
+    filesArray.forEach(file => {
+        formData.append("images", file);
+    });
+
+    fetch("{% url 'posts:create' %}", {
+        method: "POST",
+        body: formData
+    })
+    .then(res => res.json())
+    .then(data => {
+        if(data.success){
+            alert("✅ Post created successfully!");
+            window.location.href = data.redirect_url;
+        } else {
+            let errors = JSON.parse(data.errors);
+            alert("❌ Please correct errors:\n" + JSON.stringify(errors, null, 2));
+        }
+    })
+    .catch(err => console.error(err));
+});
+</script>
+{% endblock %}

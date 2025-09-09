@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}HelpHave - Community Help Board{% endblock %}</title>
+    {% load static %}
+    <!-- Updated to Bootstrap 5.3.2 with Font Awesome icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<style>
+    #loader {
+        transition: opacity 0.5s ease, visibility 0.5s ease;
+    }
+    #loader.hidden {
+        opacity: 0;
+        visibility: hidden;
+    }
+</style>
+</head>
+
+<body class="bg-light min-vh-100 d-flex flex-column">
+    <!-- Loader -->
+<!-- Loader -->
+<div id="loader" 
+     class="d-flex justify-content-center align-items-center vh-100 bg-white position-fixed top-0 start-0 w-100 h-100" 
+     style="z-index: 2000;">
+    <div class="spinner-border text-primary" style="width: 4rem; height: 4rem;" role="status">
+        <span class="visually-hidden">Loading...</span>
+    </div>
+</div>
+
+
+    <!-- Enhanced navigation with better branding and user experience -->
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow">
+        <div class="container">
+            <a class="navbar-brand fw-bold fs-4" href="{% url 'posts:home' %}">
+                <i class="fas fa-hands-helping me-2"></i>HelpHave
+            </a>
+            
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{% url 'posts:home' %}">
+                            <i class="fas fa-home me-1"></i>Home
+                        </a>
+                    </li>
+                    {% if user.is_authenticated %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'dashboard:dashboard' %}">
+                                <i class="fas fa-tachometer-alt me-1"></i>Dashboard
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'transactions:my_transactions' %}">
+                                <i class="fas fa-handshake me-1"></i>My Transactions
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{% url 'chat:my_chats' %}">
+                                <i class="fas fa-comments me-1"></i>Messages
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+                
+                <div class="d-flex align-items-center">
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'posts:create' %}" class="btn btn-success me-3">
+                            <i class="fas fa-plus me-1"></i>Create Post
+                        </a>
+                        <div class="dropdown">
+                            <a class="nav-link dropdown-toggle text-white d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown">
+                                <div class="bg-white rounded-circle d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px;">
+                                    <i class="fas fa-user text-primary"></i>
+                                </div>
+                                {{ user.username }}
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" href="{% url 'users:profile' %}">
+                                    <i class="fas fa-user me-2"></i>My Profile
+                                </a></li>
+                                <li><a class="dropdown-item" href="{% url 'reviews:user_reviews' user.id %}">
+                                    <i class="fas fa-star me-2"></i>My Reviews
+                                </a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{% url 'users:profile_edit' %}">
+                                    <i class="fas fa-cog me-2"></i>Settings
+                                </a></li>
+                                <li><a class="dropdown-item text-danger" href="{% url 'users:logout' %}">
+                                    <i class="fas fa-sign-out-alt me-2"></i>Logout
+                                </a></li>
+                            </ul>
+                        </div>
+                    {% else %}
+                        <a href="{% url 'users:login' %}" class="btn btn-outline-light me-2">
+                            <i class="fas fa-sign-in-alt me-1"></i>Login
+                        </a>
+                        <a href="{% url 'users:signup' %}" class="btn btn-light">
+                            <i class="fas fa-user-plus me-1"></i>Sign Up
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Improved message display with better styling -->
+    {% if messages %}
+        <div class="container mt-3">
+            {% for message in messages %}
+                <div class="alert alert-{% if message.tags == 'error' %}danger{% elif message.tags == 'warning' %}warning{% elif message.tags == 'success' %}success{% else %}info{% endif %} alert-dismissible fade show" role="alert">
+                    <i class="fas fa-{% if message.tags == 'success' %}check-circle{% elif message.tags == 'error' %}exclamation-triangle{% elif message.tags == 'warning' %}exclamation-circle{% else %}info-circle{% endif %} me-2"></i>
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
+
+    <!-- Main content area with flex-grow for sticky footer -->
+    <main class="flex-grow-1">
+        {% block content %}
+        {% endblock %}
+    </main>
+
+    <!-- Enhanced footer with better styling and links -->
+<footer class="bg-dark text-light pt-5 mt-5">
+    <div class="container">
+        <div class="row">
+            <!-- Logo & About -->
+            <div class="col-md-4 mb-4">
+                <h5 class="fw-bold mb-3">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor" 
+                         class="bi bi-people-fill text-success me-2" viewBox="0 0 16 16">
+                        <path d="M13 7c0-1.105-.672-2-1.5-2S10 5.895 10 7s.672 2 1.5 2S13 8.105 13 7zM7 6c0-1.105-.672-2-1.5-2S4 4.895 4 6s.672 2 1.5 2S7 7.105 7 6zM0 13s0-1 1-1 1-1 3-1 3 1 3 1 1 1 1 1H0zM8 13s0-1 1-1 1-1 3-1 3 1 3 1 1 1 1 1H8z"/>
+                    </svg>
+                    HelpHave
+                </h5>
+                <p class="text-muted small">
+                    Building sustainable communities through sharing and helping each other. 
+                    Together we reduce waste and strengthen local bonds.
+                </p>
+            </div>
+
+            <!-- Quick Links -->
+            <div class="col-md-4 mb-4">
+                <h6 class="fw-bold mb-3 text-uppercase">Quick Links</h6>
+                <ul class="list-unstyled">
+                    <li><a href="#" class="text-muted text-decoration-none">Browse Posts</a></li>
+                    <li><a href="#" class="text-muted text-decoration-none">Create Post</a></li>
+                    <li><a href="#" class="text-muted text-decoration-none">Dashboard</a></li>
+                    <li><a href="#" class="text-muted text-decoration-none">Join Us</a></li>
+                </ul>
+            </div>
+
+            <!-- Environmental -->
+            <div class="col-md-4 mb-4">
+                <h6 class="fw-bold mb-3 text-uppercase">Environmental Impact</h6>
+                <p class="text-muted small">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="green" 
+                         class="bi bi-leaf-fill me-2" viewBox="0 0 16 16">
+                        <path d="M6.079 11.93a8.516 8.516 0 0 1-2.076-.401c.26-.625.515-1.28.761-1.967a24.37 24.37 0 0 0 2.498-.598 18.956 18.956 0 0 0 1.538-.637c.602.697 1.29 1.23 2.047 1.592-.82.605-1.81 1.113-2.99 1.417-1.152.299-2.28.405-3.226.594-.217.043-.403.08-.552.118z"/>
+                        <path fill-rule="evenodd" d="M8.875.223C9.897-.377 11.498.42 12.332 2.07c.834 1.648.47 3.388-.43 4.468-.845.998-2.107 1.613-3.62 1.742-.386.033-.786.055-1.204.066-.567.017-1.2.03-1.902.05-.59.018-1.156.044-1.7.079.049.535.162 1.073.34 1.598-.173-.027-.348-.056-.528-.087C1.85 9.243.658 7.67.161 5.92-.336 4.171.081 2.276 1.103 1.676c1.022-.601 2.626.196 3.459 1.845.834 1.649.47 3.388-.43 4.468-.274.324-.604.608-.977.848.586.09 1.214.168 1.885.235.392.04.786.073 1.192.1.544-.532 1.18-.964 1.943-1.246.81-.295 1.636-.31 2.392-.13.377-.09.746-.227 1.097-.398.32-.159.615-.354.878-.577.627-.526.97-1.278 1.041-2.047.071-.77-.114-1.55-.548-2.144-.433-.593-1.104-.947-1.803-.925a2.82 2.82 0 0 0-1.27.326z"/>
+                    </svg>
+                    Every transaction helps reduce waste and CO₂ emissions.
+                </p>
+            </div>
+        </div>
+
+        <hr class="my-3 border-light">
+
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-center">
+            <p class="mb-2 mb-md-0 text-muted small">
+                &copy; 2025 HelpHave. Made with ❤️ for our community.
+            </p>
+            <p class="mb-0 fw-semibold text-success small">
+                🚀 Powered by <span class="text-warning">HashChain</span>
+            </p>
+        </div>
+    </div>
+   
+</footer>
+
+<script>
+    window.addEventListener("load", function () {
+        const loader = document.getElementById("loader");
+        if (loader) {
+            setTimeout(() => {
+                loader.classList.add("hidden");
+            }, 500); // 0.5s delay for smooth fade
+        }
+    });
+</script>
+
+</body>
+</html>

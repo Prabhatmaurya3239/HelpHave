@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+
+{% block title %}Reviews for {{ reviewed_user.username }}{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-12">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2>
+                    <i class="fas fa-star me-2"></i>
+                    Reviews for {{ reviewed_user.username }}
+                </h2>
+            </div>
+            
+            {% if reviews %}
+                <div class="row">
+                    <div class="col-md-4 mb-4">
+                        <div class="card bg-light">
+                            <div class="card-body text-center">
+                                <div class="bg-warning rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 80px; height: 80px;">
+                                    <i class="fas fa-user fa-2x text-dark"></i>
+                                </div>
+                                <h5>{{ reviewed_user.username }}</h5>
+                                <div class="mb-2">
+                                    {% with avg_rating=reviews|length %}
+                                        {% for review in reviews %}
+                                            {% for i in "12345" %}
+                                                {% if forloop.counter <= review.rating %}
+                                                    <i class="fas fa-star text-warning"></i>
+                                                {% else %}
+                                                    <i class="far fa-star text-muted"></i>
+                                                {% endif %}
+                                            {% endfor %}
+                                        {% endfor %}
+                                    {% endwith %}
+                                </div>
+                                <p class="text-muted">{{ reviews|length }} review{{ reviews|length|pluralize }}</p>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="col-md-8">
+                        {% for review in reviews %}
+                            <div class="card mb-3">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-start mb-2">
+                                        <div>
+                                            <h6 class="mb-1">{{ review.reviewer.username }}</h6>
+                                            <div class="mb-2">
+                                                {% for i in "12345" %}
+                                                    {% if forloop.counter <= review.rating %}
+                                                        <i class="fas fa-star text-warning"></i>
+                                                    {% else %}
+                                                        <i class="far fa-star text-muted"></i>
+                                                    {% endif %}
+                                                {% endfor %}
+                                            </div>
+                                        </div>
+                                        <small class="text-muted">{{ review.created_at|date:"M d, Y" }}</small>
+                                    </div>
+                                    
+                                    {% if review.comment %}
+                                        <p class="mb-2">{{ review.comment }}</p>
+                                    {% endif %}
+                                    
+                                    <small class="text-muted">
+                                        <i class="fas fa-handshake me-1"></i>
+                                        Transaction: {{ review.transaction.post.title }}
+                                    </small>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% else %}
+                <div class="text-center py-5">
+                    <i class="fas fa-star fa-3x text-muted mb-3"></i>
+                    <h5 class="text-muted">No reviews yet</h5>
+                    <p class="text-muted">{{ reviewed_user.username }} hasn't received any reviews yet.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

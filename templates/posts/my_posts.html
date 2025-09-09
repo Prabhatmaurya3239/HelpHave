@@ -1,0 +1,106 @@
+{% extends 'base.html' %}
+
+{% block title %}My Posts{% endblock %}
+
+{% block content %}
+<div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>
+            <i class="bi bi-file-post me-2"></i>My Posts
+        </h2>
+        <a href="{% url 'posts:create' %}" class="btn btn-primary">
+            <i class="bi bi-plus-circle me-1"></i>Create New Post
+        </a>
+    </div>
+    
+    {% if posts %}
+        <div class="row">
+            {% for post in posts %}
+                <div class="col-lg-6 mb-4">
+                    <div class="card shadow-sm h-100">
+                        {% if post.image %}
+                            <img src="{{ post.image.url }}" class="card-img-top" style="height: 200px; object-fit: cover;" alt="{{ post.title }}">
+                        {% endif %}
+                        <div class="card-body d-flex flex-column">
+                            <div class="d-flex justify-content-between align-items-start mb-2">
+                                <span class="badge bg-primary">{{ post.get_post_type_display }}</span>
+                                <span class="badge bg-secondary">{{ post.get_category_display }}</span>
+                            </div>
+                            <h5 class="card-title">{{ post.title }}</h5>
+                            <p class="card-text flex-grow-1">{{ post.description|truncatewords:20 }}</p>
+                            <div class="mt-auto">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <small class="text-muted">
+                                        <i class="bi bi-calendar me-1"></i>{{ post.created_at|date:"M d, Y" }}
+                                    </small>
+                                    <div class="btn-group" role="group">
+                                        <a href="{% url 'posts:detail' post.id %}" class="btn btn-outline-primary btn-sm">
+                                            <i class="bi bi-eye me-1"></i>View
+                                        </a>
+                                        <a href="{% url 'posts:edit' post.id %}" class="btn btn-outline-secondary btn-sm">
+                                            <i class="bi bi-pencil me-1"></i>Edit
+                                        </a>
+                                    </div>
+                                </div>
+                                {% if post.transaction_set.exists %}
+                                    <div class="mt-2">
+                                        <small class="text-success">
+                                            <i class="bi bi-check-circle me-1"></i>{{ post.transaction_set.count }} transaction(s)
+                                        </small>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+        
+        <!-- Pagination -->
+        {% if is_paginated %}
+            <nav aria-label="Posts pagination">
+                <ul class="pagination justify-content-center">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page=1">
+                                <i class="bi bi-chevron-double-left"></i>
+                            </a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}">
+                                <i class="bi bi-chevron-left"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+                    
+                    <li class="page-item active">
+                        <span class="page-link">{{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+                    </li>
+                    
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}">
+                                <i class="bi bi-chevron-right"></i>
+                            </a>
+                        </li>
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.paginator.num_pages }}">
+                                <i class="bi bi-chevron-double-right"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        {% endif %}
+    {% else %}
+        <div class="text-center py-5">
+            <i class="bi bi-inbox display-1 text-muted"></i>
+            <h3 class="mt-3">No posts yet</h3>
+            <p class="text-muted">Create your first post to get started!</p>
+            <a href="{% url 'posts:create' %}" class="btn btn-primary">
+                <i class="bi bi-plus-circle me-1"></i>Create Your First Post
+            </a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
