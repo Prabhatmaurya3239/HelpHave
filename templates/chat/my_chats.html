@@ -1,127 +1,89 @@
 {% extends 'base.html' %}
+{% load chat_tags %}
 
-{% block title %}My Chats - HelpHave{% endblock %}
+{% block title %}Messages — HelpHave{% endblock %}
 
 {% block content %}
-{% load chat_tags %}
-<div class="container mt-4">
-    <div class="row">
-        <div class="col-12">
-            <div class="d-flex justify-content-between align-items-center mb-4">
-                <h2><i class="fas fa-comments me-2"></i>My Conversations</h2>
-                <div class="d-flex align-items-center">
-                    <button class="btn btn-outline-primary me-2" onclick="refreshChats()">
-                        <i class="fas fa-sync-alt me-1"></i>Refresh
-                    </button>
-                    <span class="badge bg-primary" id="totalChats">{{ posts.count }} conversation{{ posts.count|pluralize }}</span>
-                </div>
-            </div>
+<div class="container">
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="fas fa-comments text-primary me-2"></i>Messages</h2>
+            <p class="text-muted small mb-0">{{ posts.count }} active conversation{{ posts.count|pluralize }}</p>
+        </div>
+        <button class="btn btn-outline-primary btn-sm" onclick="location.reload()">
+            <i class="fas fa-sync-alt me-1"></i>Refresh
+        </button>
+    </div>
 
-            {% if posts %}
-                <div class="row">
-                    {% for post in posts %}
-                        <div class="col-md-6 col-lg-4 mb-4">
-                            <div class="card h-100 shadow-sm chat-card" data-post-id="{{ post.id }}">
-                                <div class="card-header d-flex justify-content-between align-items-center">
-<div class="d-flex align-items-center">
-    {% if post.post_type == 'offer' %}
-        <i class="fas fa-gift me-2 text-primary"></i>
-    {% else %}
-        <i class="fas fa-hand-paper me-2 text-primary"></i>
-    {% endif %}
-    <span class="fw-bold">{{ post.title|truncatechars:25 }}</span>
-</div>
+    {% if posts %}
+        <div class="row g-4">
+            {% for post in posts %}
+                <div class="col-md-6 col-lg-4">
+                    <div class="card hh-post-card h-100 p-3 d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-start gap-2 mb-3">
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="badge rounded-pill hh-type-{{ post.post_type }}">{{ post.get_post_type_display }}</span>
+                                <span class="small text-muted">{{ post.category.name }}</span>
+                            </div>
+                            {% get_unread_count post request.user as unread_count %}
+                            {% if unread_count > 0 %}
+                                <span class="badge bg-danger rounded-pill">{{ unread_count }} new</span>
+                            {% endif %}
+                        </div>
 
+                        <h5 class="fw-bold mb-2">{{ post.title|truncatechars:42 }}</h5>
 
-
-
-{% load chat_tags %}
-
-{% get_unread_count post request.user as unread_count %}
-{% if unread_count > 0 %}
-    <span class="badge bg-danger rounded-pill">{{ unread_count }}</span>
-{% endif %}
-
-
-                                </div>
-                                
-                                <div class="card-body">
-                                    <div class="d-flex align-items-center mb-2">
-                                        <div class="bg-primary rounded-circle d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px;">
-                                            <i class="fas fa-user text-white small"></i>
-                                        </div>
-                                        <div>
-                                            <div class="fw-bold small">{{ post.user.username }}</div>
-                                            <div class="text-muted small">Post Owner</div>
-                                        </div>
-                                    </div>
-                                    
-                                    {% with last_message=post.messages.last %}
-                                        {% if last_message %}
-                                            <div class="border-top pt-2">
-                                                <div class="small text-muted mb-1">
-                                                    <i class="fas fa-clock me-1"></i>
-                                                    {{ last_message.created_at|timesince }} ago
-                                                </div>
-                                                <div class="small">
-                                                    <strong>{{ last_message.sender.username }}:</strong>
-                                                    {{ last_message.content|truncatechars:50 }}
-                                                </div>
-                                            </div>
-                                        {% else %}
-                                            <div class="text-muted small text-center py-2">
-                                                <i class="fas fa-comment-slash me-1"></i>
-                                                No messages yet
-                                            </div>
-                                        {% endif %}
-                                    {% endwith %}
-                                </div>
-                                
-                                <div class="card-footer bg-transparent">
-                                    <div class="d-flex justify-content-between">
-                                        <a href="{% url 'posts:detail' post.pk %}" class="btn btn-sm btn-outline-secondary">
-                                            <i class="fas fa-eye me-1"></i>View Post
-                                        </a>
-                                        <a href="{% url 'chat:post_chat' post.pk %}" class="btn btn-sm btn-primary">
-                                            <i class="fas fa-comments me-1"></i>Open Chat
-                                        </a>
-                                    </div>
-                                </div>
+                        <div class="d-flex align-items-center gap-2 mb-3">
+                            {% if post.user.avatar %}
+                                <img src="{{ post.user.avatar.url }}" alt="{{ post.user.username }}" class="hh-avatar" style="width:30px;height:30px;">
+                            {% else %}
+                                <span class="hh-avatar" style="width:30px;height:30px;font-size:0.78rem;">{{ post.user.username|first|upper }}</span>
+                            {% endif %}
+                            <div class="small">
+                                <span class="fw-semibold">{{ post.user.full_name }}</span>
+                                <span class="text-muted">(@{{ post.user.username }})</span>
                             </div>
                         </div>
-                    {% endfor %}
+
+                        <div class="bg-light rounded-3 p-3 mb-3 flex-grow-1">
+                            {% with last_message=post.messages.last %}
+                                {% if last_message %}
+                                    <div class="small text-muted mb-1">
+                                        <i class="fas fa-clock me-1"></i>{{ last_message.created_at|timesince }} ago
+                                    </div>
+                                    <div class="small">
+                                        <strong>{{ last_message.sender.username }}:</strong>
+                                        {{ last_message.content|truncatechars:65 }}
+                                    </div>
+                                {% else %}
+                                    <div class="small text-muted text-center py-2">No messages yet</div>
+                                {% endif %}
+                            {% endwith %}
+                        </div>
+
+                        <div class="d-flex gap-2 mt-auto">
+                            <a href="{% url 'posts:detail' post.pk %}" class="btn btn-outline-secondary btn-sm flex-grow-1">
+                                <i class="fas fa-eye me-1"></i>Post
+                            </a>
+                            <a href="{% url 'chat:post_chat' post.pk %}" class="btn btn-primary btn-sm flex-grow-1">
+                                <i class="fas fa-comments me-1"></i>Open Chat
+                            </a>
+                        </div>
+                    </div>
                 </div>
-            {% else %}
-                <div class="text-center py-5">
-                    <i class="fas fa-comment-slash fa-4x text-muted mb-4"></i>
-                    <h4 class="text-muted">No conversations yet</h4>
-                    <p class="text-muted mb-4">Start chatting by requesting help or offering assistance on posts.</p>
-                    <a href="{% url 'posts:home' %}" class="btn btn-primary">
-                        <i class="fas fa-search me-1"></i>Browse Posts
-                    </a>
-                </div>
-            {% endif %}
+            {% endfor %}
         </div>
-    </div>
+    {% else %}
+        <div class="card text-center py-5">
+            <div class="py-4">
+                <i class="fas fa-comment-slash fa-4x text-muted opacity-50 mb-3"></i>
+                <h4 class="fw-bold">No conversations yet</h4>
+                <p class="text-muted mb-4">Send a request on any community post to start chatting with the owner.</p>
+                <a href="{% url 'posts:home' %}" class="btn btn-primary">
+                    <i class="fas fa-compass me-2"></i>Browse Posts
+                </a>
+            </div>
+        </div>
+    {% endif %}
 </div>
-
-<script>
-function refreshChats() {
-    location.reload();
-}
-
-// Auto-refresh every 30 seconds
-setInterval(refreshChats, 30000);
-</script>
-
-<style>
-.chat-card {
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
-}
-
-.chat-card:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 15px rgba(0,0,0,0.1) !important;
-}
-</style>
 {% endblock %}

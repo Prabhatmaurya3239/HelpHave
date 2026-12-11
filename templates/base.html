@@ -1,139 +1,131 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{% block title %}HelpHave - Community Help Board{% endblock %}</title>
-    {% load static %}
-    <!-- Updated to Bootstrap 5.3.2 with Font Awesome icons -->
-       <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
-<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
-
-<style>
-    #loader {
-        transition: opacity 0.5s ease, visibility 0.5s ease;
-    }
-    #loader.hidden {
-        opacity: 0;
-        visibility: hidden;
-    }
-</style>
+    <title>{% block title %}HelpHave — Community Help Board{% endblock %}</title>
+    <link rel="icon" type="image/png" href="{% static 'img/logo-icon.png' %}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.5.2/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}?v=3">
+    {% block extra_css %}{% endblock %}
 </head>
-<body class="bg-light min-vh-100 d-flex flex-column">
-    <!-- Enhanced navigation with better branding and user experience -->
+<body class="min-vh-100 d-flex flex-column">
 
-<!-- Loader -->
-<div id="loader" 
-     class="d-flex justify-content-center align-items-center vh-100 bg-white position-fixed top-0 start-0 w-100 h-100" 
-     style="z-index: 2000;">
-    <div class="spinner-border text-primary" style="width: 4rem; height: 4rem;" role="status">
-        <span class="visually-hidden">Loading...</span>
-    </div>
-</div>
-
-
-
-    <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow">
+    <!-- Modern Frosted Navbar -->
+    <nav class="navbar navbar-expand-lg sticky-top hh-navbar">
         <div class="container">
-            <a class="navbar-brand fw-bold fs-4" href="{% url 'posts:home' %}">
-                <i class="fas fa-hands-helping me-2"></i>HelpHave
+            <a class="navbar-brand fw-bold d-flex align-items-center gap-2 text-dark" href="{% url 'posts:home' %}">
+                <span class="hh-brand-icon">
+                    <img src="{% static 'img/logo-icon.png' %}" alt="HelpHave Logo">
+                </span>
+                <span>Help<span class="text-primary">Have</span></span>
             </a>
-            
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+
+            <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
                 <span class="navbar-toggler-icon"></span>
             </button>
-            
+
             <div class="collapse navbar-collapse" id="navbarNav">
-                <ul class="navbar-nav me-auto">
+                <ul class="navbar-nav me-auto ms-lg-3 gap-1">
                     <li class="nav-item">
-                        <a class="nav-link" href="{% url 'posts:home' %}">
-                            <i class="fas fa-home me-1"></i>Home
+                        <a class="nav-link hh-nav-link {% if request.resolver_match.url_name == 'home' %}active{% endif %}" href="{% url 'posts:home' %}">
+                            <i class="fas fa-compass me-1"></i>Explore
                         </a>
                     </li>
                     {% if user.is_authenticated %}
                         <li class="nav-item">
-                            <a class="nav-link" href="{% url 'dashboard:dashboard' %}">
-                                <i class="fas fa-tachometer-alt me-1"></i>Dashboard
+                            <a class="nav-link hh-nav-link {% if request.resolver_match.app_name == 'dashboard' %}active{% endif %}" href="{% url 'dashboard:dashboard' %}">
+                                <i class="fas fa-chart-pie me-1"></i>Dashboard
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" href="{% url 'transactions:my_transactions' %}">
-                                <i class="fas fa-handshake me-1"></i>My Transactions
+                            <a class="nav-link hh-nav-link {% if request.resolver_match.url_name == 'my_posts' %}active{% endif %}" href="{% url 'posts:my_posts' %}">
+                                <i class="fas fa-layer-group me-1"></i>My Posts
                             </a>
                         </li>
                         <li class="nav-item">
-                            <a class="nav-link" href="{% url 'chat:my_chats' %}">
+                            <a class="nav-link hh-nav-link {% if request.resolver_match.app_name == 'transactions' %}active{% endif %}" href="{% url 'transactions:my_transactions' %}">
+                                <i class="fas fa-handshake me-1"></i>Transactions
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link hh-nav-link {% if request.resolver_match.app_name == 'chat' %}active{% endif %}" href="{% url 'chat:my_chats' %}">
                                 <i class="fas fa-comments me-1"></i>Messages
-                                <!-- Added notification badge for unread messages -->
                                 <span class="badge bg-danger rounded-pill ms-1 d-none" id="messagesBadge">0</span>
                             </a>
                         </li>
                     {% endif %}
                 </ul>
-                
-                <div class="d-flex align-items-center">
+
+                <div class="d-flex align-items-center gap-2 mt-3 mt-lg-0">
                     {% if user.is_authenticated %}
-                        <!-- Added notification bell icon with dropdown -->
-                        <div class="dropdown me-3">
-                            <button class="btn btn-outline-light position-relative" type="button" id="notificationDropdown" data-bs-toggle="dropdown">
+                        <!-- Notifications Dropdown -->
+                        <div class="dropdown">
+                            <button class="hh-icon-btn position-relative" type="button" id="notificationDropdown" data-bs-toggle="dropdown" aria-expanded="false" title="Notifications">
                                 <i class="fas fa-bell"></i>
-                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none" id="notificationBadge">
-                                    0
-                                </span>
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none" id="notificationBadge">0</span>
                             </button>
-                            <div class="dropdown-menu dropdown-menu-end p-0" style="width: 350px;">
-                                <div class="dropdown-header d-flex justify-content-between align-items-center">
-                                    <span>Notifications</span>
+                            <div class="dropdown-menu dropdown-menu-end shadow-lg border-0 p-0 mt-2" style="width: 340px; border-radius: 14px; overflow: hidden;">
+                                <div class="px-3 py-2 bg-light border-bottom d-flex justify-content-between align-items-center">
+                                    <span class="fw-semibold small">Notifications</span>
                                     <small class="text-muted" id="notificationCount">0 new</small>
                                 </div>
-                                <div class="dropdown-divider m-0"></div>
                                 <div id="notificationList" class="overflow-auto" style="max-height: 300px;">
-                                    <div class="text-center py-3 text-muted">
-                                        <i class="fas fa-bell-slash fa-2x mb-2"></i>
-                                        <p class="mb-0">No new notifications</p>
+                                    <div class="text-center py-4 text-muted">
+                                        <i class="fas fa-bell-slash fa-lg mb-2 d-block"></i>
+                                        <small>No new notifications</small>
                                     </div>
                                 </div>
-                                <div class="dropdown-divider m-0"></div>
-                                <div class="dropdown-item-text text-center">
-                                    <a href="{% url 'chat:my_chats' %}" class="btn btn-sm btn-primary">View All Messages</a>
+                                <div class="p-2 bg-light border-top text-center">
+                                    <a href="{% url 'chat:my_chats' %}" class="btn btn-sm btn-primary w-100">View All Messages</a>
                                 </div>
                             </div>
                         </div>
-                        
-                        <a href="{% url 'posts:create' %}" class="btn btn-success me-3">
-                            <i class="fas fa-plus me-1"></i>Create Post
+
+                        <a href="{% url 'posts:create' %}" class="btn btn-primary btn-sm px-3 py-2">
+                            <i class="fas fa-plus me-1"></i>New Post
                         </a>
+
+                        <!-- User Menu -->
                         <div class="dropdown">
-                            <a class="nav-link dropdown-toggle text-white d-flex align-items-center" href="#" role="button" data-bs-toggle="dropdown">
-                                <div class="bg-white rounded-circle d-flex align-items-center justify-content-center me-2" style="width: 32px; height: 32px;">
-                                    <i class="fas fa-user text-primary"></i>
-                                </div>
-                                {{ user.username }}
+                            <a class="btn btn-light border rounded-pill d-flex align-items-center gap-2 py-1 px-2 dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown">
+                                {% if user.avatar %}
+                                    <img src="{{ user.avatar.url }}" alt="{{ user.username }}" class="hh-avatar">
+                                {% else %}
+                                    <span class="hh-avatar">{{ user.username|first|upper }}</span>
+                                {% endif %}
+                                <span class="small fw-semibold d-none d-md-inline">{{ user.username }}</span>
                             </a>
-                            <ul class="dropdown-menu dropdown-menu-end">
-                                <li><a class="dropdown-item" href="{% url 'users:profile' %}">
-                                    <i class="fas fa-user me-2"></i>My Profile
-                                </a></li>
-                                <li><a class="dropdown-item" href="{% url 'reviews:user_reviews' user.id %}">
-                                    <i class="fas fa-star me-2"></i>My Reviews
-                                </a></li>
-                                <li><hr class="dropdown-divider"></li>
-                                <li><a class="dropdown-item" href="{% url 'users:profile_edit' %}">
-                                    <i class="fas fa-cog me-2"></i>Settings
-                                </a></li>
-                                <li><a class="dropdown-item text-danger" href="{% url 'users:logout' %}">
-                                    <i class="fas fa-sign-out-alt me-2"></i>Logout
-                                </a></li>
+                            <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 mt-2" style="border-radius: 14px; min-width: 210px;">
+                                <li class="px-3 py-2 border-bottom">
+                                    <div class="fw-semibold small">{{ user.full_name }}</div>
+                                    <div class="text-muted" style="font-size: 0.75rem;">@{{ user.username }}</div>
+                                </li>
+                                <li><a class="dropdown-item py-2" href="{% url 'users:profile' %}"><i class="fas fa-user me-2 text-primary"></i>My Profile</a></li>
+                                <li><a class="dropdown-item py-2" href="{% url 'posts:my_posts' %}"><i class="fas fa-layer-group me-2 text-primary"></i>My Posts</a></li>
+                                <li><a class="dropdown-item py-2" href="{% url 'reviews:user_reviews' user.id %}"><i class="fas fa-star me-2 text-warning"></i>My Reviews</a></li>
+                                <li><a class="dropdown-item py-2" href="{% url 'users:profile_edit' %}"><i class="fas fa-sliders-h me-2 text-secondary"></i>Edit Profile</a></li>
+                                <li><hr class="dropdown-divider my-1"></li>
+                                <li>
+                                    <form method="post" action="{% url 'users:logout' %}" class="m-0">
+                                        {% csrf_token %}
+                                        <button type="submit" class="dropdown-item py-2 text-danger">
+                                            <i class="fas fa-sign-out-alt me-2"></i>Logout
+                                        </button>
+                                    </form>
+                                </li>
                             </ul>
                         </div>
                     {% else %}
-                        <a href="{% url 'users:login' %}" class="btn btn-outline-light me-2">
+                        <a href="{% url 'users:login' %}" class="btn btn-outline-primary btn-sm px-3 py-2">
                             <i class="fas fa-sign-in-alt me-1"></i>Login
                         </a>
-                        <a href="{% url 'users:signup' %}" class="btn btn-light">
+                        <a href="{% url 'users:signup' %}" class="btn btn-primary btn-sm px-3 py-2">
                             <i class="fas fa-user-plus me-1"></i>Sign Up
                         </a>
                     {% endif %}
@@ -142,11 +134,11 @@
         </div>
     </nav>
 
-    <!-- Improved message display with better styling -->
+    <!-- Flash Messages -->
     {% if messages %}
         <div class="container mt-3">
             {% for message in messages %}
-                <div class="alert alert-{% if message.tags == 'error' %}danger{% elif message.tags == 'warning' %}warning{% elif message.tags == 'success' %}success{% else %}info{% endif %} alert-dismissible fade show" role="alert">
+                <div class="alert alert-{% if message.tags == 'error' %}danger{% elif message.tags == 'warning' %}warning{% elif message.tags == 'success' %}success{% else %}info{% endif %} alert-dismissible fade show shadow-sm border-0 hh-auto-dismiss" role="alert" style="border-radius: 12px;">
                     <i class="fas fa-{% if message.tags == 'success' %}check-circle{% elif message.tags == 'error' %}exclamation-triangle{% elif message.tags == 'warning' %}exclamation-circle{% else %}info-circle{% endif %} me-2"></i>
                     {{ message }}
                     <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
@@ -155,62 +147,62 @@
         </div>
     {% endif %}
 
-    <!-- Main content area with flex-grow for sticky footer -->
-    <main class="flex-grow-1">
-        {% block content %}
-        {% endblock %}
+    <!-- Main Content -->
+    <main class="flex-grow-1 py-4">
+        {% block content %}{% endblock %}
     </main>
 
-    <!-- Enhanced footer with better styling and links -->
-    <footer class="bg-dark text-light py-4 mt-5">
+    <!-- Modern Footer -->
+    <footer class="hh-footer py-5 mt-5">
         <div class="container">
-            <div class="row">
-                <div class="col-md-6">
-                    <h5 class="mb-3">
-                        <i class="fas fa-hands-helping me-2"></i>HelpHave
-                    </h5>
-                    <p class="text-muted">Building sustainable communities through sharing and helping each other.</p>
+            <div class="row g-4">
+                <div class="col-lg-5">
+                    <div class="d-flex align-items-center gap-2 mb-3">
+                        <span class="hh-brand-icon"><img src="{% static 'img/logo-icon.png' %}" alt="HelpHave Logo"></span>
+                        <span class="fs-5 fw-bold text-white">HelpHave</span>
+                    </div>
+                    <p class="small text-light opacity-75 mb-3" style="max-width: 380px;">
+                        A sustainable neighborhood sharing &amp; community help board. Lend tools, borrow books, trade essentials, and reduce waste together.
+                    </p>
+                    <span class="badge rounded-pill px-3 py-2" style="background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(110, 231, 183, 0.35);">
+                        <i class="fas fa-leaf me-1"></i>~2 kg CO₂ saved per completed exchange
+                    </span>
                 </div>
-                <div class="col-md-3">
-                    <h6 class="mb-3">Quick Links</h6>
-                    <ul class="list-unstyled">
-                        <li><a href="{% url 'posts:home' %}" class="text-muted text-decoration-none">Browse Posts</a></li>
+                <div class="col-6 col-lg-3">
+                    <h6 class="text-white fw-semibold mb-3">Explore</h6>
+                    <ul class="list-unstyled small d-flex flex-column gap-2">
+                        <li><a href="{% url 'posts:home' %}">Browse Community Board</a></li>
+                        <li><a href="{% url 'posts:home' %}?post_type=lend">Items to Borrow</a></li>
+                        <li><a href="{% url 'posts:home' %}?post_type=lost">Lost & Found</a></li>
+                        <li><a href="{% url 'posts:home' %}?post_type=news">Local News</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-lg-4">
+                    <h6 class="text-white fw-semibold mb-3">Account</h6>
+                    <ul class="list-unstyled small d-flex flex-column gap-2">
                         {% if user.is_authenticated %}
-                            <li><a href="{% url 'posts:create' %}" class="text-muted text-decoration-none">Create Post</a></li>
-                            <li><a href="{% url 'dashboard:dashboard' %}" class="text-muted text-decoration-none">Dashboard</a></li>
+                            <li><a href="{% url 'dashboard:dashboard' %}">My Dashboard</a></li>
+                            <li><a href="{% url 'posts:create' %}">Create a Post</a></li>
+                            <li><a href="{% url 'transactions:my_transactions' %}">My Transactions</a></li>
+                            <li><a href="{% url 'chat:my_chats' %}">Messages</a></li>
                         {% else %}
-                            <li><a href="{% url 'users:signup' %}" class="text-muted text-decoration-none">Join Us</a></li>
+                            <li><a href="{% url 'users:login' %}">Sign In</a></li>
+                            <li><a href="{% url 'users:signup' %}">Create Free Account</a></li>
                         {% endif %}
                     </ul>
                 </div>
-                <div class="col-md-3">
-                    <h6 class="mb-3">Environmental Impact</h6>
-                    <p class="text-muted small">
-                        <i class="fas fa-leaf text-success me-1"></i>
-                        Every transaction helps reduce waste and CO₂ emissions.
-                    </p>
-                </div>
             </div>
-            <hr class="my-4">
-            <div class="text-center">
-                <p class="mb-0 text-muted">
-                    <i class="fas fa-heart text-danger me-1"></i>
-                    &copy; 2024 HelpHave. Made with love for our community.
-                </p>
+            <hr class="border-secondary border-opacity-25 my-4">
+            <div class="d-flex flex-column flex-sm-row justify-content-between align-items-center gap-2 small text-light opacity-75">
+                <span>&copy; {% now "Y" %} HelpHave Community Board. All rights reserved.</span>
+                <span>Built with Django &amp; Bootstrap 5 <i class="fas fa-heart text-danger ms-1"></i></span>
             </div>
         </div>
     </footer>
-  <script>
-    window.addEventListener("load", function () {
-        const loader = document.getElementById("loader");
-        if (loader) {
-            setTimeout(() => {
-                loader.classList.add("hidden");
-            }, 500); // 0.5s delay for smooth fade
-        }
-    });
-</script>
-    <!-- Added notification system JavaScript -->
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'js/main.js' %}"></script>
+
     {% if user.is_authenticated %}
     <script>
     document.addEventListener('DOMContentLoaded', function() {
@@ -218,13 +210,20 @@
         const messagesBadge = document.getElementById('messagesBadge');
         const notificationCount = document.getElementById('notificationCount');
         const notificationList = document.getElementById('notificationList');
-        
+        const dropdownBtn = document.getElementById('notificationDropdown');
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
         function updateNotifications() {
             fetch('{% url "chat:unread_count" %}')
-                .then(response => response.json())
+                .then(r => r.ok ? r.json() : null)
                 .then(data => {
-                    const count = data.count;
-                    
+                    if (!data) return;
+                    const count = data.count || 0;
                     if (count > 0) {
                         notificationBadge.textContent = count;
                         notificationBadge.classList.remove('d-none');
@@ -236,29 +235,31 @@
                         messagesBadge.classList.add('d-none');
                         notificationCount.textContent = '0 new';
                     }
-                });
+                })
+                .catch(() => {});
         }
-        
+
         function loadNotifications() {
             fetch('{% url "chat:notifications" %}')
-                .then(response => response.json())
+                .then(r => r.ok ? r.json() : null)
                 .then(data => {
-                    if (data.notifications.length > 0) {
+                    if (!data) return;
+                    if (data.notifications && data.notifications.length > 0) {
                         notificationList.innerHTML = '';
-                        data.notifications.forEach(notification => {
+                        data.notifications.forEach(n => {
                             const item = document.createElement('a');
-                            item.className = 'dropdown-item py-2 border-bottom';
-                            item.href = `/chat/post/${notification.post_id}/`;
+                            item.className = 'dropdown-item py-2 px-3 border-bottom text-wrap';
+                            item.href = `/chat/post/${n.post_id}/`;
                             item.innerHTML = `
-                                <div class="d-flex">
-                                    <div class="flex-shrink-0">
-                                        <i class="fas fa-comment text-primary"></i>
-                                    </div>
-                                    <div class="flex-grow-1 ms-2">
-                                        <div class="fw-bold small">${notification.sender}</div>
-                                        <div class="text-muted small">${notification.post_title}</div>
-                                        <div class="small">${notification.content}...</div>
-                                        <div class="text-muted small">${notification.created_at}</div>
+                                <div class="d-flex gap-2">
+                                    <div class="pt-1"><i class="fas fa-comment-dots text-primary"></i></div>
+                                    <div class="flex-grow-1">
+                                        <div class="d-flex justify-content-between">
+                                            <span class="fw-semibold small">${escapeHtml(n.sender)}</span>
+                                            <span class="text-muted" style="font-size: 0.72rem;">${escapeHtml(n.created_at)}</span>
+                                        </div>
+                                        <div class="text-primary small fw-medium">${escapeHtml(n.post_title)}</div>
+                                        <div class="small text-muted">${escapeHtml(n.content)}</div>
                                     </div>
                                 </div>
                             `;
@@ -266,23 +267,24 @@
                         });
                     } else {
                         notificationList.innerHTML = `
-                            <div class="text-center py-3 text-muted">
-                                <i class="fas fa-bell-slash fa-2x mb-2"></i>
-                                <p class="mb-0">No new notifications</p>
+                            <div class="text-center py-4 text-muted">
+                                <i class="fas fa-bell-slash fa-lg mb-2 d-block"></i>
+                                <small>No new notifications</small>
                             </div>
                         `;
                     }
-                });
+                })
+                .catch(() => {});
         }
-        
-        // Load notifications when dropdown is opened
-        document.getElementById('notificationDropdown').addEventListener('click', loadNotifications);
-        
-        // Update notification count every 30 seconds
+
+        if (dropdownBtn) {
+            dropdownBtn.addEventListener('click', loadNotifications);
+        }
         updateNotifications();
         setInterval(updateNotifications, 30000);
     });
     </script>
     {% endif %}
+    {% block extra_js %}{% endblock %}
 </body>
 </html>

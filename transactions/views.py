@@ -40,16 +40,29 @@ def request_item_view(request, post_id):
 
 @login_required
 def my_transactions_view(request):
-    # Get transactions where user is either requester or owner
+    from reviews.models import Review
+
+    status_filter = request.GET.get('status', '')
     transactions = Transaction.objects.filter(
         models.Q(requester=request.user) | models.Q(owner=request.user)
-    ).select_related('post', 'requester', 'owner').order_by('-created_at')
-    
+    ).select_related('post', 'post__category', 'requester', 'owner').prefetch_related('post__images').order_by('-created_at')
+
+    if status_filter in dict(Transaction.STATUS_CHOICES):
+        transactions = transactions.filter(status=status_filter)
+
+    reviewed_tx_ids = set(
+        Review.objects.filter(reviewer=request.user).values_list('transaction_id', flat=True)
+    )
+
     paginator = Paginator(transactions, 10)
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
-    
-    return render(request, 'transactions/my_transactions.html', {'page_obj': page_obj})
+
+    return render(request, 'transactions/my_transactions.html', {
+        'page_obj': page_obj,
+        'status_filter': status_filter,
+        'reviewed_tx_ids': reviewed_tx_ids,
+    })
 
 @login_required
 def accept_transaction_view(request, transaction_id):

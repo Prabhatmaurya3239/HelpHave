@@ -47,12 +47,27 @@ def create_review_view(request, transaction_id):
 @login_required
 def user_reviews_view(request, user_id):
     from django.contrib.auth import get_user_model
+    from django.db.models import Avg
     User = get_user_model()
-    
-    user = get_object_or_404(User, pk=user_id)
-    reviews = Review.objects.filter(reviewed_user=user).select_related('reviewer', 'transaction__post')
-    
+
+    reviewed_user = get_object_or_404(User, pk=user_id)
+    reviews = Review.objects.filter(reviewed_user=reviewed_user).select_related(
+        'reviewer', 'transaction__post'
+    ).order_by('-created_at')
+
+    avg_rating = reviews.aggregate(Avg('rating'))['rating__avg'] or 0
+    total_reviews = reviews.count()
+
+    breakdown = []
+    for star in range(5, 0, -1):
+        count = reviews.filter(rating=star).count()
+        pct = round((count / total_reviews) * 100) if total_reviews else 0
+        breakdown.append({'star': star, 'count': count, 'pct': pct})
+
     return render(request, 'reviews/user_reviews.html', {
-        'reviewed_user': user,
-        'reviews': reviews
+        'reviewed_user': reviewed_user,
+        'reviews': reviews,
+        'avg_rating': round(avg_rating, 1) if avg_rating else 0,
+        'total_reviews': total_reviews,
+        'breakdown': breakdown,
     })

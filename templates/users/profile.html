@@ -1,122 +1,160 @@
 {% extends 'base.html' %}
 
-{% block title %}Profile - {{ profile_user.username }}{% endblock %}
+{% block title %}{{ profile_user.full_name }} — Profile{% endblock %}
 
 {% block content %}
 <div class="container">
-    <div class="row">
-        <div class="col-lg-4 mb-4">
-            <!-- Profile Card -->
-            <div class="card shadow-sm">
-                <div class="card-body text-center">
+    <div class="row g-4">
+        <!-- Sidebar Profile Card -->
+        <div class="col-lg-4">
+            <div class="card p-4 text-center">
+                <div class="mx-auto mb-3">
                     {% if profile_user.avatar %}
-                        <img src="{{ profile_user.avatar.url }}" class="rounded-circle mb-3" width="120" height="120" alt="Avatar">
+                        <img src="{{ profile_user.avatar.url }}" class="rounded-circle object-fit-cover shadow" width="110" height="110" alt="{{ profile_user.username }}">
                     {% else %}
-                        <div class="bg-primary rounded-circle d-inline-flex align-items-center justify-content-center mb-3" style="width: 120px; height: 120px;">
-                            <i class="bi bi-person-fill text-white" style="font-size: 3rem;"></i>
-                        </div>
+                        <span class="hh-avatar hh-avatar-lg mx-auto">
+                            {{ profile_user.username|first|upper }}
+                        </span>
                     {% endif %}
-                    <h4 class="card-title">{{ profile_user.get_full_name|default:profile_user.username }}</h4>
-                    <p class="text-muted">
-                        <i class="bi bi-geo-alt me-1"></i><b>Location: </b>{{ profile_user.location|default:"Location not specified" }}
-                    </p>
-                    <p class="text-muted">
-                        <i class="bi bi-telephone me-1"></i><b>Contact Number :</b> {{ profile_user.phone|default:"Phone not provided" }}
-                    </p>
-                    <div class="d-flex justify-content-center mb-3">
-                        <div class="text-center me-3">
-                            <h5 class="mb-0">{{ posts_count }}</h5>
-                            <small class="text-muted">Posts</small>
-                        </div>
-                        <div class="text-center me-3">
-                            <h5 class="mb-0">{{ transactions_count }}</h5>
-                            <small class="text-muted">Transactions</small>
-                        </div>
-                        <div class="text-center">
-                            <h5 class="mb-0">{{ avg_rating|floatformat:1|default:"N/A" }}</h5>
-                            <small class="text-muted">Rating</small>
+                </div>
+
+                <div class="d-flex justify-content-center align-items-center gap-2 mb-1">
+                    <h4 class="fw-bold mb-0">{{ profile_user.full_name }}</h4>
+                    {% if profile_user.is_verified %}
+                        <i class="fas fa-check-circle text-primary" title="Verified Member"></i>
+                    {% endif %}
+                </div>
+                <div class="text-muted small mb-3">@{{ profile_user.username }}</div>
+
+                {% if profile_user.bio %}
+                    <p class="small text-muted mb-3">{{ profile_user.bio }}</p>
+                {% endif %}
+
+                <div class="bg-light rounded-4 p-3 text-start small mb-3 d-flex flex-column gap-2">
+                    <div>
+                        <i class="fas fa-map-marker-alt text-danger me-2"></i>
+                        <strong>Location:</strong> {{ profile_user.location|default:"Not specified" }}
+                    </div>
+                    <div>
+                        <i class="fas fa-phone text-primary me-2"></i>
+                        <strong>Phone:</strong> {{ profile_user.phone|default:"Not provided" }}
+                    </div>
+                    <div>
+                        <i class="fas fa-seedling text-success me-2"></i>
+                        <strong>CO₂ Saved:</strong> {{ co2_saved }} kg
+                    </div>
+                </div>
+
+                <div class="row g-2 mb-4">
+                    <div class="col-4">
+                        <div class="border rounded-3 py-2">
+                            <div class="fw-bold fs-5">{{ posts_count }}</div>
+                            <div class="text-muted" style="font-size: 0.75rem;">Posts</div>
                         </div>
                     </div>
+                    <div class="col-4">
+                        <div class="border rounded-3 py-2">
+                            <div class="fw-bold fs-5">{{ transactions_count }}</div>
+                            <div class="text-muted" style="font-size: 0.75rem;">Exchanges</div>
+                        </div>
+                    </div>
+                    <div class="col-4">
+                        <div class="border rounded-3 py-2">
+                            <div class="fw-bold fs-5 text-warning">{{ avg_rating|floatformat:1|default:"N/A" }}</div>
+                            <div class="text-muted" style="font-size: 0.75rem;">Rating</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-grid gap-2">
                     {% if user == profile_user %}
                         <a href="{% url 'users:profile_edit' %}" class="btn btn-primary">
-                            <i class="bi bi-pencil me-1"></i>Edit Profile
+                            <i class="fas fa-sliders-h me-2"></i>Edit Profile
                         </a>
                     {% endif %}
+                    <a href="{% url 'reviews:user_reviews' profile_user.pk %}" class="btn btn-outline-secondary">
+                        <i class="fas fa-star me-2"></i>View All Reviews ({{ reviews.count }})
+                    </a>
                 </div>
             </div>
         </div>
-        
-        <div class="col-lg-8">
+
+        <!-- Main Column -->
+        <div class="col-lg-8 d-flex flex-column gap-4">
             <!-- Recent Posts -->
-            <div class="card shadow-sm mb-4">
-                <div class="card-header">
-                    <h5 class="mb-0">
-                        <i class="bi bi-file-post me-2"></i>Recent Posts
-                    </h5>
+            <div class="card p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0"><i class="fas fa-layer-group text-primary me-2"></i>Recent Posts</h5>
+                    {% if user == profile_user %}
+                        <a href="{% url 'posts:my_posts' %}" class="small text-decoration-none fw-semibold">Manage All</a>
+                    {% endif %}
                 </div>
-                <div class="card-body">
-                    {% if recent_posts %}
+
+                {% if recent_posts %}
+                    <div class="d-flex flex-column gap-3">
                         {% for post in recent_posts %}
-                            <div class="border-bottom pb-3 mb-3">
-                                <div class="d-flex justify-content-between align-items-start">
-                                    <div>
-                                        <h6><a href="{% url 'posts:detail' post.id %}" class="text-decoration-none">{{ post.title }}</a></h6>
-                                        <p class="text-muted small mb-1">{{ post.description|truncatewords:15 }}</p>
-                                        <small class="text-muted">
-                                            <i class="bi bi-calendar me-1"></i>{{ post.created_at|date:"M d, Y" }}
-                                        </small>
+                            <div class="border rounded-4 p-3 d-flex justify-content-between align-items-start gap-3">
+                                <div>
+                                    <div class="d-flex align-items-center gap-2 mb-1">
+                                        <span class="badge rounded-pill hh-type-{{ post.post_type }}">{{ post.get_post_type_display }}</span>
+                                        <small class="text-muted">{{ post.category.name }}</small>
                                     </div>
-                                    <span class="badge bg-primary">{{ post.get_post_type_display }}</span>
+                                    <h6 class="fw-bold mb-1">
+                                        <a href="{% url 'posts:detail' post.id %}" class="text-decoration-none text-dark">{{ post.title }}</a>
+                                    </h6>
+                                    <p class="text-muted small mb-1">{{ post.description|truncatewords:16 }}</p>
+                                    <small class="text-muted"><i class="fas fa-calendar-alt me-1"></i>{{ post.created_at|date:"M d, Y" }}</small>
                                 </div>
+                                <a href="{% url 'posts:detail' post.id %}" class="btn btn-outline-primary btn-sm flex-shrink-0">View</a>
                             </div>
                         {% endfor %}
-                    {% else %}
-                        <p class="text-muted text-center py-4">
-                            <i class="bi bi-inbox display-4 d-block mb-2"></i>
-                            No posts yet
-                        </p>
-                    {% endif %}
-                </div>
+                    </div>
+                {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="fas fa-inbox fa-2x opacity-50 mb-2"></i>
+                        <p class="mb-0 small">No posts published yet.</p>
+                    </div>
+                {% endif %}
             </div>
-            
+
             <!-- Reviews -->
-            <div class="card shadow-sm">
-                <div class="card-header">
-                    <h5 class="mb-0">
-                        <i class="bi bi-star me-2"></i>Reviews
-                    </h5>
+            <div class="card p-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0"><i class="fas fa-star text-warning me-2"></i>Community Reviews</h5>
+                    <a href="{% url 'reviews:user_reviews' profile_user.pk %}" class="small text-decoration-none fw-semibold">See Breakdown</a>
                 </div>
-                <div class="card-body">
-                    {% if reviews %}
-                        {% for review in reviews %}
-                            <div class="border-bottom pb-3 mb-3">
-                                <div class="d-flex justify-content-between align-items-start">
-                                    <div>
-                                        <div class="d-flex align-items-center mb-2">
-                                            <strong class="me-2">{{ review.reviewer.username }}</strong>
-                                            <div class="text-warning">
-                                                {% for i in "12345" %}
-                                                    {% if forloop.counter <= review.rating %}
-                                                        <i class="bi bi-star-fill"></i>
-                                                    {% else %}
-                                                        <i class="bi bi-star"></i>
-                                                    {% endif %}
-                                                {% endfor %}
-                                            </div>
-                                        </div>
-                                        <p class="mb-1">{{ review.comment }}</p>
-                                        <small class="text-muted">{{ review.created_at|date:"M d, Y" }}</small>
+
+                {% if reviews %}
+                    <div class="d-flex flex-column gap-3">
+                        {% for review in reviews|slice:":5" %}
+                            <div class="border-bottom pb-3">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <div class="d-flex align-items-center gap-2">
+                                        <strong>{{ review.reviewer.full_name }}</strong>
+                                        <span class="text-warning small">
+                                            {% for i in "12345" %}
+                                                {% if forloop.counter <= review.rating %}
+                                                    <i class="fas fa-star"></i>
+                                                {% else %}
+                                                    <i class="far fa-star text-muted opacity-50"></i>
+                                                {% endif %}
+                                            {% endfor %}
+                                        </span>
                                     </div>
+                                    <small class="text-muted">{{ review.created_at|date:"M d, Y" }}</small>
                                 </div>
+                                {% if review.comment %}
+                                    <p class="small mb-0 text-muted">{{ review.comment }}</p>
+                                {% endif %}
                             </div>
                         {% endfor %}
-                    {% else %}
-                        <p class="text-muted text-center py-4">
-                            <i class="bi bi-chat-quote display-4 d-block mb-2"></i>
-                            No reviews yet
-                        </p>
-                    {% endif %}
-                </div>
+                    </div>
+                {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="fas fa-comment-dots fa-2x opacity-50 mb-2"></i>
+                        <p class="mb-0 small">No reviews received yet.</p>
+                    </div>
+                {% endif %}
             </div>
         </div>
     </div>

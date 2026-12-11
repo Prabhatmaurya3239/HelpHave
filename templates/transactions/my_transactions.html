@@ -1,152 +1,146 @@
 {% extends 'base.html' %}
+{% load icon_tags %}
 
-{% block title %}My Transactions{% endblock %}
+{% block title %}My Transactions — HelpHave{% endblock %}
 
 {% block content %}
 <div class="container">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2><i class="bi bi-arrow-left-right me-2"></i>My Transactions</h2>
+    <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center gap-3 mb-4">
+        <div>
+            <h2 class="fw-bold mb-1"><i class="fas fa-handshake text-primary me-2"></i>My Transactions</h2>
+            <p class="text-muted small mb-0">Manage incoming requests, track active exchanges, and leave community reviews.</p>
+        </div>
         <a href="{% url 'posts:home' %}" class="btn btn-outline-primary">
-            <i class="bi bi-search me-1"></i>Browse Posts
+            <i class="fas fa-compass me-1"></i>Browse Posts
         </a>
     </div>
 
+    <!-- Status Filter Pills -->
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <a href="{% url 'transactions:my_transactions' %}" class="hh-filter-pill {% if not status_filter %}active{% endif %}">All</a>
+        <a href="?status=pending" class="hh-filter-pill {% if status_filter == 'pending' %}active{% endif %}">Pending</a>
+        <a href="?status=accepted" class="hh-filter-pill {% if status_filter == 'accepted' %}active{% endif %}">Accepted</a>
+        <a href="?status=completed" class="hh-filter-pill {% if status_filter == 'completed' %}active{% endif %}">Completed</a>
+        <a href="?status=cancelled" class="hh-filter-pill {% if status_filter == 'cancelled' %}active{% endif %}">Cancelled</a>
+    </div>
+
     {% if page_obj %}
-        <div class="row">
+        <div class="d-flex flex-column gap-3">
             {% for transaction in page_obj %}
-                <div class="col-12 mb-3">
-                    <div class="card">
-                        <div class="card-body">
-                            <div class="row align-items-center">
-                                <div class="col-md-2">
-                                    {% if transaction.post.main_image %}
-                                        <img src="{{ transaction.post.main_image.image.url }}" 
-                                             alt="{{ transaction.post.title }}" 
-                                             class="img-fluid rounded" style="height: 80px; object-fit: cover;">
-                                    {% else %}
-                                        <div class="bg-light rounded d-flex align-items-center justify-content-center" style="height: 80px;">
-                                            <i class="bi bi-image text-muted"></i>
-                                        </div>
-                                    {% endif %}
+                <div class="card p-3 p-md-4">
+                    <div class="row g-3 align-items-center">
+                        <div class="col-auto">
+                            {% if transaction.post.main_image %}
+                                <img src="{{ transaction.post.main_image.image.url }}"
+                                     alt="{{ transaction.post.title }}"
+                                     class="rounded-3 object-fit-cover" style="width: 78px; height: 78px;">
+                            {% else %}
+                                <div class="rounded-3 bg-light d-flex align-items-center justify-content-center text-primary" style="width: 78px; height: 78px;">
+                                    {% hh_icon transaction.post.category.name %}
                                 </div>
-                                
-                                <div class="col-md-4">
-                                    <h6 class="mb-1">
-                                        <a href="{% url 'posts:detail' transaction.post.pk %}" class="text-decoration-none">
-                                            {{ transaction.post.title }}
-                                        </a>
-                                    </h6>
-                                    <small class="text-muted">
-                                        {% if transaction.requester == user %}
-                                            Requested from: {{ transaction.owner.username }}
-                                        {% else %}
-                                            Requested by: {{ transaction.requester.username }}
-                                        {% endif %}
-                                    </small>
-                                    <br>
-                                    <small class="text-muted">{{ transaction.created_at|date:"M d, Y" }}</small>
-                                </div>
-                                
-                                <div class="col-md-3">
-                                    {% if transaction.message %}
-                                        <p class="small mb-0 text-muted">{{ transaction.message|truncatewords:10 }}</p>
-                                    {% else %}
-                                        <p class="small mb-0 text-muted fst-italic">No message</p>
-                                    {% endif %}
-                                </div>
-                                
-                                <div class="col-md-2">
-                                    <span class="badge 
-                                        {% if transaction.status == 'pending' %}bg-warning text-dark
-                                        {% elif transaction.status == 'accepted' %}bg-info
-                                        {% elif transaction.status == 'completed' %}bg-success
-                                        {% else %}bg-secondary{% endif %}">
-                                        {{ transaction.get_status_display }}
-                                    </span>
-                                </div>
-                                
-                                <div class="col-md-1">
-                                    <div class="dropdown">
-                                        <button class="btn btn-sm btn-outline-secondary dropdown-toggle" 
-                                                type="button" data-bs-toggle="dropdown">
-                                            <i class="bi bi-three-dots"></i>
-                                        </button>
-                                        <ul class="dropdown-menu">
-                                            {% if transaction.owner == user and transaction.can_be_accepted %}
-                                                <li>
-                                                    <a class="dropdown-item text-success" 
-                                                       href="{% url 'transactions:accept' transaction.pk %}">
-                                                        <i class="bi bi-check-circle me-1"></i>Accept
-                                                    </a>
-                                                </li>
-                                            {% endif %}
-                                            
-                                            {% if transaction.can_be_completed %}
-                                                <li>
-                                                    <a class="dropdown-item text-primary" 
-                                                       href="{% url 'transactions:complete' transaction.pk %}">
-                                                        <i class="bi bi-check-all me-1"></i>Mark Complete
-                                                    </a>
-                                                </li>
-                                            {% endif %}
-                                            
-                                            {% if transaction.status in 'pending,accepted' %}
-                                                <li>
-                                                    <a class="dropdown-item text-danger" 
-                                                       href="{% url 'transactions:cancel' transaction.pk %}">
-                                                        <i class="bi bi-x-circle me-1"></i>Cancel
-                                                    </a>
-                                                </li>
-                                            {% endif %}
-                                            
-                                            {% if transaction.status == 'completed' %}
-                                                <li>
-                                                 <a class="dropdown-item" 
-   href="{% url 'reviews:create' transaction.id %}">
-   <i class="bi bi-star me-1"></i>Leave Review
-</a>
-                                                </li>
-                                            {% endif %}
-                                        </ul>
-                                    </div>
-                                </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                {% if transaction.requester == user %}
+                                    <span class="badge hh-soft-primary rounded-pill">Outgoing Request</span>
+                                {% else %}
+                                    <span class="badge hh-soft-info rounded-pill">Incoming Request</span>
+                                {% endif %}
+                                <span class="badge rounded-pill {% if transaction.status == 'pending' %}bg-warning text-dark{% elif transaction.status == 'accepted' %}bg-info text-dark{% elif transaction.status == 'completed' %}bg-success{% else %}bg-secondary{% endif %}">
+                                    {{ transaction.get_status_display }}
+                                </span>
                             </div>
+                            <h5 class="fw-bold mb-1">
+                                <a href="{% url 'posts:detail' transaction.post.pk %}" class="text-decoration-none text-dark">
+                                    {{ transaction.post.title }}
+                                </a>
+                            </h5>
+                            <div class="small text-muted">
+                                {% if transaction.requester == user %}
+                                    Owner: <a href="{% url 'users:user_profile' transaction.owner.pk %}" class="text-decoration-none fw-medium">@{{ transaction.owner.username }}</a>
+                                {% else %}
+                                    From: <a href="{% url 'users:user_profile' transaction.requester.pk %}" class="text-decoration-none fw-medium">@{{ transaction.requester.username }}</a>
+                                {% endif %}
+                                · {{ transaction.created_at|date:"M d, Y" }}
+                            </div>
+                        </div>
+
+                        <div class="col-md">
+                            {% if transaction.message %}
+                                <div class="bg-light rounded-3 p-2 px-3 small text-muted">
+                                    <i class="fas fa-quote-left me-1 opacity-50"></i>{{ transaction.message|truncatewords:18 }}
+                                </div>
+                            {% else %}
+                                <span class="small text-muted fst-italic">No message attached</span>
+                            {% endif %}
+                        </div>
+
+                        <div class="col-md-auto d-flex flex-wrap gap-2 justify-content-md-end">
+                            <a href="{% url 'chat:post_chat' transaction.post.pk %}" class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-comments me-1"></i>Chat
+                            </a>
+
+                            {% if transaction.owner == user and transaction.can_be_accepted %}
+                                <a href="{% url 'transactions:accept' transaction.pk %}" class="btn btn-success btn-sm">
+                                    <i class="fas fa-check me-1"></i>Accept
+                                </a>
+                            {% endif %}
+
+                            {% if transaction.can_be_completed %}
+                                <a href="{% url 'transactions:complete' transaction.pk %}" class="btn btn-primary btn-sm">
+                                    <i class="fas fa-check-double me-1"></i>Mark Complete
+                                </a>
+                            {% endif %}
+
+                            {% if transaction.status == 'pending' or transaction.status == 'accepted' %}
+                                <a href="{% url 'transactions:cancel' transaction.pk %}" class="btn btn-outline-danger btn-sm"
+                                   onclick="return confirm('Cancel this transaction?');">
+                                    <i class="fas fa-times me-1"></i>Cancel
+                                </a>
+                            {% endif %}
+
+                            {% if transaction.status == 'completed' %}
+                                {% if transaction.id in reviewed_tx_ids %}
+                                    <span class="badge hh-soft-success align-self-center px-3 py-2 rounded-pill">
+                                        <i class="fas fa-star me-1"></i>Reviewed
+                                    </span>
+                                {% else %}
+                                    <a href="{% url 'reviews:create' transaction.id %}" class="btn btn-warning btn-sm fw-semibold">
+                                        <i class="fas fa-star me-1"></i>Leave Review
+                                    </a>
+                                {% endif %}
+                            {% endif %}
                         </div>
                     </div>
                 </div>
             {% endfor %}
         </div>
 
-        <!-- Pagination -->
         {% if page_obj.has_other_pages %}
             <nav aria-label="Transactions pagination" class="mt-4">
-                <ul class="pagination justify-content-center">
+                <ul class="pagination justify-content-center gap-1">
                     {% if page_obj.has_previous %}
-                        <li class="page-item">
-                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a>
-                        </li>
+                        <li class="page-item"><a class="page-link rounded-3" href="?page={{ page_obj.previous_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}">Previous</a></li>
                     {% endif %}
-                    
-                    <li class="page-item active">
-                        <span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
-                    </li>
-                    
+                    <li class="page-item active"><span class="page-link rounded-3 bg-primary border-primary">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
                     {% if page_obj.has_next %}
-                        <li class="page-item">
-                            <a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a>
-                        </li>
+                        <li class="page-item"><a class="page-link rounded-3" href="?page={{ page_obj.next_page_number }}{% if status_filter %}&status={{ status_filter }}{% endif %}">Next</a></li>
                     {% endif %}
                 </ul>
             </nav>
         {% endif %}
     {% else %}
-        <div class="text-center py-5">
-            <i class="bi bi-arrow-left-right display-1 text-muted mb-3"></i>
-            <h4 class="text-muted">No Transactions Yet</h4>
-            <p class="text-muted">Start browsing posts to make your first transaction!</p>
-            <a href="{% url 'posts:home' %}" class="btn btn-primary">
-                <i class="bi bi-search me-1"></i>Browse Posts
-            </a>
+        <div class="card text-center py-5">
+            <div class="py-4">
+                <i class="fas fa-handshake fa-4x text-muted opacity-50 mb-3"></i>
+                <h4 class="fw-bold">No transactions found</h4>
+                <p class="text-muted mb-4">Explore community posts to borrow, lend, or trade with neighbors.</p>
+                <a href="{% url 'posts:home' %}" class="btn btn-primary">
+                    <i class="fas fa-compass me-2"></i>Browse Posts
+                </a>
+            </div>
         </div>
     {% endif %}
 </div>

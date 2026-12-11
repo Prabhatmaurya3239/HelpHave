@@ -1,152 +1,144 @@
 {% extends 'base.html' %}
-{% load static %}
 
-{% block title %}Edit Post - HelpHave{% endblock %}
+{% block title %}Edit Post — HelpHave{% endblock %}
 
 {% block content %}
-<div class="container mt-4">
+<div class="container">
     <div class="row justify-content-center">
-        <div class="col-md-8">
-            <div class="card shadow">
-                <div class="card-header bg-primary text-white">
-                    <h4 class="mb-0"><i class="fas fa-edit me-2"></i>Edit Post</h4>
+        <div class="col-lg-8">
+            <div class="card p-4 p-md-5">
+                <div class="d-flex align-items-center justify-content-between mb-4">
+                    <div>
+                        <h2 class="fw-bold mb-1">Edit Post</h2>
+                        <p class="text-muted small mb-0">Update details, status, or photos for "{{ post.title }}".</p>
+                    </div>
+                    <span class="hh-kpi-icon hh-soft-primary">
+                        <i class="fas fa-edit"></i>
+                    </span>
                 </div>
-                <div class="card-body">
-                    <form method="post" enctype="multipart/form-data" id="editPostForm">
-                        {% csrf_token %}
-                        
-                        <div class="mb-3">
-                            <label for="{{ form.title.id_for_label }}" class="form-label">
-                                <i class="fas fa-heading me-1"></i>Title *
-                            </label>
-                            {{ form.title }}
-                            {% if form.title.errors %}
-                                <div class="text-danger small">{{ form.title.errors.0 }}</div>
-                            {% endif %}
-                        </div>
 
-                        <div class="mb-3">
-                            <label for="{{ form.description.id_for_label }}" class="form-label">
-                                <i class="fas fa-align-left me-1"></i>Description *
-                            </label>
-                            {{ form.description }}
-                            {% if form.description.errors %}
-                                <div class="text-danger small">{{ form.description.errors.0 }}</div>
-                            {% endif %}
-                        </div>
+                <form method="post" enctype="multipart/form-data" id="editPostForm">
+                    {% csrf_token %}
 
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label for="{{ form.category.id_for_label }}" class="form-label">
-                                    <i class="fas fa-tags me-1"></i>Category *
-                                </label>
-                                {{ form.category }}
-                                {% if form.category.errors %}
-                                    <div class="text-danger small">{{ form.category.errors.0 }}</div>
-                                {% endif %}
-                            </div>
-
-                            <div class="col-md-6 mb-3">
-                                <label for="{{ form.post_type.id_for_label }}" class="form-label">
-                                    <i class="fas fa-list me-1"></i>Type *
-                                </label>
-                                {{ form.post_type }}
-                                {% if form.post_type.errors %}
-                                    <div class="text-danger small">{{ form.post_type.errors.0 }}</div>
-                                {% endif %}
-                            </div>
-                        </div>
-
-                        <div class="row">
-                            <div class="col-md-6 mb-3">
-                                <label for="{{ form.location.id_for_label }}" class="form-label">
-                                    <i class="fas fa-map-marker-alt me-1"></i>Location
-                                </label>
-                                {{ form.location }}
-                                {% if form.location.errors %}
-                                    <div class="text-danger small">{{ form.location.errors.0 }}</div>
-                                {% endif %}
-                            </div>
-
-                            <div class="col-md-6 mb-3">
-                                <label for="{{ form.urgency.id_for_label }}" class="form-label">
-                                    <i class="fas fa-exclamation-triangle me-1"></i>Urgency
-                                </label>
-                                {{ form.urgency }}
-                                {% if form.urgency.errors %}
-                                    <div class="text-danger small">{{ form.urgency.errors.0 }}</div>
-                                {% endif %}
-                            </div>
-                        </div>
-
-                        <!-- Current Images -->
-                        {% if post.images.all %}
-                        <div class="mb-3">
-                            <label class="form-label">
-                                <i class="fas fa-images me-1"></i>Current Images
-                            </label>
-                            <div class="row" id="currentImages">
-                                {% for image in post.images.all %}
-                                <div class="col-md-3 mb-2">
-                                    <div class="position-relative">
-                                        <img src="{{ image.image.url }}" class="img-thumbnail" style="width: 100%; height: 120px; object-fit: cover;">
-                                        <button type="button" class="btn btn-danger btn-sm position-absolute top-0 end-0 m-1" 
-                                                onclick="removeCurrentImage({{ image.id }})">
-                                            <i class="fas fa-times"></i>
-                                        </button>
-                                    </div>
-                                </div>
-                                {% endfor %}
-                            </div>
-                        </div>
+                    <div class="mb-3">
+                        <label for="{{ form.title.id_for_label }}" class="form-label fw-semibold">Title <span class="text-danger">*</span></label>
+                        {{ form.title }}
+                        {% if form.title.errors %}
+                            <div class="text-danger small mt-1">{{ form.title.errors.0 }}</div>
                         {% endif %}
+                    </div>
 
-                        <!-- New Images Upload -->
-                        <div class="mb-3">
-                            <label for="images" class="form-label">
-                                <i class="fas fa-camera me-1"></i>Add New Images
-                            </label>
-                            <input type="file" class="form-control" name="images" id="images" multiple accept="image/*">
-                            <div class="form-text">You can select multiple images. Supported formats: JPG, PNG, GIF</div>
-                            
-                            <!-- Image Preview Container -->
-                            <div class="row mt-3" id="imagePreview"></div>
-                        </div>
+                    <div class="mb-3">
+                        <label for="{{ form.description.id_for_label }}" class="form-label fw-semibold">Description <span class="text-danger">*</span></label>
+                        {{ form.description }}
+                        {% if form.description.errors %}
+                            <div class="text-danger small mt-1">{{ form.description.errors.0 }}</div>
+                        {% endif %}
+                    </div>
 
-                        <div class="d-flex justify-content-between">
-                            <a href="{% url 'posts:detail' post.pk %}" class="btn btn-secondary">
-                                <i class="fas fa-arrow-left me-1"></i>Cancel
-                            </a>
-                            <button type="submit" class="btn btn-primary">
-                                <i class="fas fa-save me-1"></i>Update Post
-                            </button>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-4">
+                            <label for="{{ form.category.id_for_label }}" class="form-label fw-semibold">Category</label>
+                            {{ form.category }}
+                            {% if form.category.errors %}
+                                <div class="text-danger small mt-1">{{ form.category.errors.0 }}</div>
+                            {% endif %}
                         </div>
-                    </form>
-                </div>
+                        <div class="col-md-4">
+                            <label for="{{ form.post_type.id_for_label }}" class="form-label fw-semibold">Type</label>
+                            {{ form.post_type }}
+                            {% if form.post_type.errors %}
+                                <div class="text-danger small mt-1">{{ form.post_type.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-4">
+                            <label for="{{ form.status.id_for_label }}" class="form-label fw-semibold">Status</label>
+                            {{ form.status }}
+                            {% if form.status.errors %}
+                                <div class="text-danger small mt-1">{{ form.status.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label for="{{ form.location.id_for_label }}" class="form-label fw-semibold">Location</label>
+                            {{ form.location }}
+                            {% if form.location.errors %}
+                                <div class="text-danger small mt-1">{{ form.location.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label for="{{ form.price.id_for_label }}" class="form-label fw-semibold">{{ form.price.label }}</label>
+                            {{ form.price }}
+                            {% if form.price.errors %}
+                                <div class="text-danger small mt-1">{{ form.price.errors.0 }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label for="{{ form.expire_at.id_for_label }}" class="form-label fw-semibold">{{ form.expire_at.label }}</label>
+                        {{ form.expire_at }}
+                        {% if form.expire_at.errors %}
+                            <div class="text-danger small mt-1">{{ form.expire_at.errors.0 }}</div>
+                        {% endif %}
+                    </div>
+
+                    {% if post.images.all %}
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">Current Photos</label>
+                        <div class="row g-2" id="currentImages">
+                            {% for image in post.images.all %}
+                            <div class="col-4 col-sm-3" id="current-img-{{ image.id }}">
+                                <div class="position-relative border rounded-3 overflow-hidden">
+                                    <img src="{{ image.image.url }}" class="w-100" style="height: 100px; object-fit: cover;">
+                                    <button type="button" class="btn btn-danger btn-sm position-absolute top-0 end-0 m-1 rounded-circle"
+                                            style="width:26px;height:26px;padding:0;"
+                                            onclick="removeCurrentImage({{ image.id }})" title="Remove image">
+                                        <i class="fas fa-times"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <div class="mb-4">
+                        <label for="images" class="form-label fw-semibold">Add More Photos</label>
+                        <input type="file" class="form-control" name="images" id="images" multiple accept="image/*">
+                        <div class="form-text">Select one or more additional images (JPG, PNG, WEBP).</div>
+                        <div class="row g-2 mt-2" id="imagePreview"></div>
+                    </div>
+
+                    <div class="d-flex justify-content-between pt-2">
+                        <a href="{% url 'posts:detail' post.pk %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-1"></i>Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="fas fa-save me-2"></i>Save Changes
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
 </div>
 
 <script>
-// Image preview functionality
 document.getElementById('images').addEventListener('change', function(e) {
     const preview = document.getElementById('imagePreview');
     preview.innerHTML = '';
-    
-    Array.from(e.target.files).forEach((file, index) => {
+    Array.from(e.target.files).forEach((file) => {
         if (file.type.startsWith('image/')) {
             const reader = new FileReader();
-            reader.onload = function(e) {
+            reader.onload = function(ev) {
                 const col = document.createElement('div');
-                col.className = 'col-md-3 mb-2';
+                col.className = 'col-4 col-sm-3';
                 col.innerHTML = `
-                    <div class="position-relative">
-                        <img src="${e.target.result}" class="img-thumbnail" style="width: 100%; height: 120px; object-fit: cover;">
-                        <button type="button" class="btn btn-danger btn-sm position-absolute top-0 end-0 m-1" 
-                                onclick="removePreviewImage(this, ${index})">
-                            <i class="fas fa-times"></i>
-                        </button>
+                    <div class="border rounded-3 overflow-hidden">
+                        <img src="${ev.target.result}" class="w-100" style="height: 100px; object-fit: cover;">
                     </div>
                 `;
                 preview.appendChild(col);
@@ -156,37 +148,21 @@ document.getElementById('images').addEventListener('change', function(e) {
     });
 });
 
-function removePreviewImage(button, index) {
-    const input = document.getElementById('images');
-    const dt = new DataTransfer();
-    const files = Array.from(input.files);
-    
-    files.forEach((file, i) => {
-        if (i !== index) {
-            dt.items.add(file);
+function removeCurrentImage(imageId) {
+    if (!confirm('Remove this photo from the post?')) return;
+    fetch(`/remove-image/${imageId}/`, {
+        method: 'POST',
+        headers: {
+            'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
+        },
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            const el = document.getElementById(`current-img-${imageId}`);
+            if (el) el.remove();
         }
     });
-    
-    input.files = dt.files;
-    button.closest('.col-md-3').remove();
-}
-
-function removeCurrentImage(imageId) {
-    if (confirm('Are you sure you want to remove this image?')) {
-        fetch(`/posts/remove-image/${imageId}/`, {
-            method: 'POST',
-            headers: {
-                'X-CSRFToken': document.querySelector('[name=csrfmiddlewaretoken]').value,
-                'Content-Type': 'application/json',
-            },
-        })
-        .then(response => response.json())
-        .then(data => {
-            if (data.success) {
-                document.querySelector(`button[onclick="removeCurrentImage(${imageId})"]`).closest('.col-md-3').remove();
-            }
-        });
-    }
 }
 </script>
 {% endblock %}

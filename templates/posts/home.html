@@ -1,145 +1,244 @@
 {% extends 'base.html' %}
+{% load static icon_tags %}
 
-{% block title %}Home - Community Help Board{% endblock %}
+{% block title %}Explore Community Board — HelpHave{% endblock %}
 
 {% block content %}
-<!-- Converted Tailwind classes to Bootstrap 5 for hero section -->
-<div class="mb-5">
-    <div class="text-center">
-        <h1 class="display-4 fw-bold text-primary mb-3">Community Help Board</h1>
-        <p class="lead text-muted">Share, borrow, lend, and help your community while saving the environment!</p>
-    </div>
-</div>
+<div class="container">
+    <!-- Bright Modern Hero Banner -->
+    <section class="hh-hero mb-4">
+        <div class="row align-items-center g-4">
+            <div class="col-lg-7">
+                <span class="badge hh-hero-badge rounded-pill px-3 py-2 mb-3 d-inline-flex align-items-center gap-2">
+                    {% hh_icon 'eco' %}
+                    <span>Neighborhood Sharing &amp; Mutual Aid</span>
+                </span>
+                <h1 class="display-5 fw-bold mb-3" style="color: #0f172a;">
+                    Share more, waste less, <span class="hh-text-gradient">help your community.</span>
+                </h1>
+                <p class="lead mb-4" style="max-width: 560px; color: #475569;">
+                    Borrow tools, lend textbooks, find lost items, trade essentials, and connect with verified neighbors right around you.
+                </p>
+                <div class="d-flex flex-wrap gap-2 mb-4">
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'posts:create' %}" class="btn btn-primary fw-semibold px-4 py-2">
+                            <i class="fas fa-plus-circle me-2"></i>Create a Post
+                        </a>
+                        <a href="{% url 'dashboard:dashboard' %}" class="btn btn-outline-primary bg-white px-4 py-2">
+                            <i class="fas fa-chart-pie me-2"></i>My Dashboard
+                        </a>
+                    {% else %}
+                        <a href="{% url 'users:signup' %}" class="btn btn-primary fw-semibold px-4 py-2">
+                            <i class="fas fa-user-plus me-2"></i>Join Community
+                        </a>
+                        <a href="{% url 'users:login' %}" class="btn btn-outline-primary bg-white px-4 py-2">
+                            <i class="fas fa-sign-in-alt me-2"></i>Try Demo Account
+                        </a>
+                    {% endif %}
+                </div>
 
-<!-- Updated search and filters section with Bootstrap 5 styling -->
-<div class="card shadow-sm mb-4">
-    <div class="card-body">
-        <form method="get" class="row g-3">
-            <div class="col-md-6">
-                <label class="form-label">
-                    <i class="bi bi-search me-1"></i>Search
+                <!-- 4 KPI Stat Tiles with Duotone SVG Icons -->
+                <div class="row g-2 g-sm-3">
+                    <div class="col-6 col-sm-3">
+                        <div class="hh-hero-stat h-100">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="hh-soft-primary rounded-3 p-1 d-inline-flex">{% hh_icon 'posts' %}</span>
+                                <span class="fs-5 fw-bold text-dark">{{ stats.active_posts }}</span>
+                            </div>
+                            <div class="text-muted" style="font-size: 0.78rem;">Active Posts</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-sm-3">
+                        <div class="hh-hero-stat h-100">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="hh-soft-info rounded-3 p-1 d-inline-flex">{% hh_icon 'members' %}</span>
+                                <span class="fs-5 fw-bold text-dark">{{ stats.members }}</span>
+                            </div>
+                            <div class="text-muted" style="font-size: 0.78rem;">Members</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-sm-3">
+                        <div class="hh-hero-stat h-100">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="hh-soft-warning rounded-3 p-1 d-inline-flex">{% hh_icon 'exchanges' %}</span>
+                                <span class="fs-5 fw-bold text-dark">{{ stats.completed_exchanges }}</span>
+                            </div>
+                            <div class="text-muted" style="font-size: 0.78rem;">Exchanges</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-sm-3">
+                        <div class="hh-hero-stat h-100">
+                            <div class="d-flex align-items-center gap-2 mb-1">
+                                <span class="hh-soft-success rounded-3 p-1 d-inline-flex">{% hh_icon 'eco' %}</span>
+                                <span class="fs-5 fw-bold text-dark">{{ stats.co2_saved }} kg</span>
+                            </div>
+                            <div class="text-muted" style="font-size: 0.78rem;">CO₂ Saved</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-5">
+                <div class="hh-hero-illustration">
+                    <img src="{% static 'img/hero-illustration.jpg' %}" alt="Neighbors sharing books, tools, plants, and bicycles in HelpHave" class="img-fluid w-100 d-block">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Search & Filter Bar -->
+    <div class="card p-3 p-md-4 mb-3">
+        <form method="get" class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label small fw-semibold text-muted mb-1">
+                    <i class="fas fa-search me-1"></i>Search items, requests, or location
                 </label>
                 {{ form.search }}
             </div>
             <div class="col-md-3">
-                <label class="form-label">
-                    <i class="bi bi-tag me-1"></i>Category
+                <label class="form-label small fw-semibold text-muted mb-1">
+                    <i class="fas fa-folder me-1"></i>Category
                 </label>
                 {{ form.category }}
             </div>
             <div class="col-md-2">
-                <label class="form-label">
-                    <i class="bi bi-filter me-1"></i>Type
+                <label class="form-label small fw-semibold text-muted mb-1">
+                    <i class="fas fa-tag me-1"></i>Post Type
                 </label>
                 {{ form.post_type }}
             </div>
-            <div class="col-md-1 d-flex align-items-end">
+            <div class="col-md-2 d-flex gap-2">
                 <button type="submit" class="btn btn-primary w-100">
-                    <i class="bi bi-search"></i>
+                    <i class="fas fa-filter me-1"></i>Filter
                 </button>
+                {% if search_query or selected_category or selected_type %}
+                    <a href="{% url 'posts:home' %}" class="btn btn-outline-secondary" title="Clear filters">
+                        <i class="fas fa-times"></i>
+                    </a>
+                {% endif %}
             </div>
         </form>
     </div>
-</div>
 
-<!-- Converted posts grid to Bootstrap 5 card layout -->
-{% if page_obj %}
-    <div class="row g-4">
-        {% for post in page_obj %}
-            <div class="col-lg-4 col-md-6">
-                <div class="card h-100 shadow-sm hover-shadow">
-                    {% if post.main_image %}
-                        <img src="{{ post.main_image.image.url }}" alt="{{ post.title }}" class="card-img-top" style="height: 200px; object-fit: cover;">
-                    {% else %}
-                        <div class="card-img-top bg-light d-flex align-items-center justify-content-center" style="height: 200px;">
-                            <i class="bi bi-image text-muted" style="font-size: 3rem;"></i>
-                        </div>
-                    {% endif %}
-                    
-                    <div class="card-body d-flex flex-column">
-                        <div class="d-flex justify-content-between align-items-start mb-2">
-                            <span class="badge 
-                                {% if post.post_type == 'lend' %}bg-success
-                                {% elif post.post_type == 'borrow' %}bg-info
-                                {% elif post.post_type == 'sell' %}bg-warning text-dark
-                                {% else %}bg-primary{% endif %}">
-                                {{ post.get_post_type_display }}
-                            </span>
-                            {% if post.price %}
-                                <span class="h5 text-success mb-0">₹{{ post.price }}</span>
-                            {% endif %}
-                        </div>
-                        
-                        <h5 class="card-title">
-                            <a href="{% url 'posts:detail' post.pk %}" class="text-decoration-none text-dark">
-                                {{ post.title }}
-                            </a>
-                        </h5>
-                        
-                        <p class="card-text text-muted small flex-grow-1">{{ post.description|truncatewords:20 }}</p>
-                        
-                        <div class="d-flex justify-content-between align-items-center text-muted small mb-3">
-                            <span><i class="bi bi-geo-alt me-1"></i>{{ post.location }}</span>
-                            <span><i class="bi bi-person me-1"></i>{{ post.user.username }}</span>
-                        </div>
-                        
-                        <a href="{% url 'posts:detail' post.pk %}" class="btn btn-outline-primary">
-                            <i class="bi bi-eye me-1"></i>View Details
-                        </a>
-                    </div>
-                </div>
-            </div>
+    <!-- Quick Filter Pills with Custom SVG Icons -->
+    <div class="d-flex flex-wrap gap-2 mb-4">
+        <a href="{% url 'posts:home' %}{% if search_query or selected_category %}?search={{ search_query|urlencode }}&category={{ selected_category|urlencode }}{% endif %}"
+           class="hh-filter-pill {% if not selected_type %}active{% endif %}">
+            {% hh_icon 'all' %} <span>All Posts</span>
+        </a>
+        {% for value, label in post_types %}
+            <a href="?post_type={{ value }}{% if search_query %}&search={{ search_query|urlencode }}{% endif %}{% if selected_category %}&category={{ selected_category|urlencode }}{% endif %}"
+               class="hh-filter-pill {% if selected_type == value %}active{% endif %}">
+                {% hh_icon value %} <span>{{ label }}</span>
+            </a>
         {% endfor %}
     </div>
 
-    <!-- Updated pagination with Bootstrap 5 components -->
-    {% if page_obj.has_other_pages %}
-        <nav aria-label="Posts pagination" class="mt-5">
-            <ul class="pagination justify-content-center">
-                {% if page_obj.has_previous %}
-                    <li class="page-item">
-                        <a class="page-link" href="?page={{ page_obj.previous_page_number }}">
-                            <i class="bi bi-chevron-left"></i> Previous
+    <!-- Posts Grid -->
+    {% if page_obj %}
+        <div class="row g-4">
+            {% for post in page_obj %}
+                <div class="col-lg-4 col-md-6">
+                    <article class="card hh-post-card h-100">
+                        <a href="{% url 'posts:detail' post.pk %}" class="text-decoration-none">
+                            <div class="hh-post-media">
+                                {% if post.main_image %}
+                                    <img src="{{ post.main_image.image.url }}" alt="{{ post.title }}">
+                                {% else %}
+                                    <div class="w-100 h-100 d-flex flex-column align-items-center justify-content-center text-primary opacity-75">
+                                        {% hh_icon post.category.name 'hh-svg-icon-lg mb-2' %}
+                                        <span class="small fw-medium">{{ post.category.name }}</span>
+                                    </div>
+                                {% endif %}
+                                <span class="hh-post-type-badge hh-type-{{ post.post_type }}">
+                                    {{ post.get_post_type_display }}
+                                </span>
+                                {% if post.price %}
+                                    <span class="hh-price-pill">₹{{ post.price }}</span>
+                                {% endif %}
+                            </div>
                         </a>
-                    </li>
-                {% endif %}
-                
-                <li class="page-item active">
-                    <span class="page-link">
-                        Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
-                    </span>
-                </li>
-                
-                {% if page_obj.has_next %}
-                    <li class="page-item">
-                        <a class="page-link" href="?page={{ page_obj.next_page_number }}">
-                            Next <i class="bi bi-chevron-right"></i>
-                        </a>
-                    </li>
-                {% endif %}
-            </ul>
-        </nav>
-    {% endif %}
-{% else %}
-    <!-- Updated empty state with Bootstrap 5 styling -->
-    <div class="text-center py-5">
-        <i class="bi bi-inbox display-1 text-muted mb-3"></i>
-        <h3 class="text-muted">No posts found</h3>
-        <p class="text-muted">Be the first to share something with the community!</p>
-        {% if user.is_authenticated %}
-            <a href="{% url 'posts:create' %}" class="btn btn-primary btn-lg mt-3">
-                <i class="bi bi-plus-circle me-2"></i>Create First Post
-            </a>
-        {% endif %}
-    </div>
-{% endif %}
 
-<style>
-.hover-shadow {
-    transition: box-shadow 0.3s ease;
-}
-.hover-shadow:hover {
-    box-shadow: 0 0.5rem 1rem rgba(0, 0, 0, 0.15) !important;
-}
-</style>
+                        <div class="card-body d-flex flex-column p-4">
+                            <div class="d-flex align-items-center justify-content-between mb-2">
+                                <span class="badge bg-light text-secondary border fw-medium d-inline-flex align-items-center gap-1">
+                                    <span class="text-primary">{% hh_icon post.category.name %}</span>
+                                    <span>{{ post.category.name }}</span>
+                                </span>
+                                <small class="text-muted">{{ post.created_at|timesince }} ago</small>
+                            </div>
+
+                            <h5 class="card-title fw-bold mb-2">
+                                <a href="{% url 'posts:detail' post.pk %}" class="text-decoration-none text-dark stretched-link">
+                                    {{ post.title }}
+                                </a>
+                            </h5>
+
+                            <p class="card-text text-muted small flex-grow-1 mb-3">
+                                {{ post.description|truncatewords:22 }}
+                            </p>
+
+                            <div class="pt-3 border-top d-flex justify-content-between align-items-center small text-muted">
+                                <span class="d-flex align-items-center gap-2">
+                                    {% if post.user.avatar %}
+                                        <img src="{{ post.user.avatar.url }}" alt="{{ post.user.username }}" class="hh-avatar" style="width:26px;height:26px;">
+                                    {% else %}
+                                        <span class="hh-avatar" style="width:26px;height:26px;font-size:0.72rem;">{{ post.user.username|first|upper }}</span>
+                                    {% endif %}
+                                    <span class="fw-medium text-dark">{{ post.user.username }}</span>
+                                </span>
+                                <span class="text-truncate ms-2" style="max-width: 150px;">
+                                    <i class="fas fa-map-marker-alt text-danger me-1"></i>{{ post.location }}
+                                </span>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            {% endfor %}
+        </div>
+
+        <!-- Pagination -->
+        {% if page_obj.has_other_pages %}
+            <nav aria-label="Posts pagination" class="mt-5">
+                <ul class="pagination justify-content-center gap-1">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link rounded-3" href="?page={{ page_obj.previous_page_number }}{% if search_query %}&search={{ search_query|urlencode }}{% endif %}{% if selected_category %}&category={{ selected_category|urlencode }}{% endif %}{% if selected_type %}&post_type={{ selected_type|urlencode }}{% endif %}">
+                                <i class="fas fa-chevron-left me-1"></i>Previous
+                            </a>
+                        </li>
+                    {% endif %}
+                    <li class="page-item active">
+                        <span class="page-link rounded-3 bg-primary border-primary">
+                            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+                        </span>
+                    </li>
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link rounded-3" href="?page={{ page_obj.next_page_number }}{% if search_query %}&search={{ search_query|urlencode }}{% endif %}{% if selected_category %}&category={{ selected_category|urlencode }}{% endif %}{% if selected_type %}&post_type={{ selected_type|urlencode }}{% endif %}">
+                                Next<i class="fas fa-chevron-right ms-1"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        {% endif %}
+    {% else %}
+        <div class="card text-center py-5 px-3">
+            <div class="py-4">
+                <div class="text-primary opacity-75 mb-3">{% hh_icon 'posts' 'hh-svg-icon-lg' %}</div>
+                <h3 class="fw-bold">No matching posts found</h3>
+                <p class="text-muted mb-4">Try clearing your filters or be the first to share something with your neighbors!</p>
+                <div class="d-flex justify-content-center gap-2">
+                    <a href="{% url 'posts:home' %}" class="btn btn-outline-secondary">Reset Filters</a>
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'posts:create' %}" class="btn btn-primary">
+                            <i class="fas fa-plus-circle me-2"></i>Create Post
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
 {% endblock %}

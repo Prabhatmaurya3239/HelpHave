@@ -1,154 +1,175 @@
 {% extends 'base.html' %}
 
-{% block title %}Create Post{% endblock %}
+{% block title %}Create Post — HelpHave{% endblock %}
 
 {% block content %}
-<div class="container my-5">
+<div class="container">
     <div class="row justify-content-center">
         <div class="col-lg-8">
-            <div class="card shadow-sm">
-                <div class="card-header bg-primary text-white">
-                    <h4 class="mb-0">
-                        <i class="bi bi-plus-circle me-2"></i>Create New Post
-                    </h4>
+            <div class="card p-4 p-md-5">
+                <div class="d-flex align-items-center justify-content-between mb-4">
+                    <div>
+                        <h2 class="fw-bold mb-1">Create New Post</h2>
+                        <p class="text-muted small mb-0">Share an item, ask for help, report lost/found, or post local news.</p>
+                    </div>
+                    <span class="hh-kpi-icon hh-soft-primary">
+                        <i class="fas fa-plus"></i>
+                    </span>
                 </div>
-                <div class="card-body">
-                    <form id="postForm" enctype="multipart/form-data" action="{% url 'posts:create' %}">
-                        {% csrf_token %}
 
-                        <!-- Title -->
-                        <div class="mb-3">
-                            <label class="form-label">Title *</label>
-                            <input type="text" name="title" class="form-control" placeholder="Enter post title" required>
-                        </div>
+                <div id="formErrorBanner" class="alert alert-danger d-none rounded-3" role="alert"></div>
 
-                        <!-- Description -->
-                        <div class="mb-3">
-                            <label class="form-label">Description *</label>
-                            <textarea name="description" class="form-control" rows="4" placeholder="Describe your item or request" required></textarea>
-                        </div>
+                <form id="postForm" enctype="multipart/form-data" action="{% url 'posts:create' %}">
+                    {% csrf_token %}
 
-                        <!-- Category -->
-                        <div class="mb-3">
-                            <label class="form-label">Category *</label>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Title <span class="text-danger">*</span></label>
+                        <input type="text" name="title" class="form-control" placeholder="e.g., Bosch Cordless Drill or Need Python Textbook" required>
+                        <div class="invalid-feedback" data-error-for="title"></div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Description <span class="text-danger">*</span></label>
+                        <textarea name="description" class="form-control" rows="4" placeholder="Include condition, pickup timings, or helpful details..." required></textarea>
+                        <div class="invalid-feedback" data-error-for="description"></div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Category <span class="text-danger">*</span></label>
                             <select name="category" class="form-select" required>
+                                <option value="">Select category...</option>
                                 {% for cat in categories %}
                                     <option value="{{ cat.id }}">{{ cat.name }}</option>
                                 {% endfor %}
                             </select>
+                            <div class="invalid-feedback" data-error-for="category"></div>
                         </div>
-
-                        <!-- Post Type -->
-                        <div class="mb-3">
-                            <label class="form-label">Type *</label>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Post Type <span class="text-danger">*</span></label>
                             <select name="post_type" class="form-select" required>
-                                <option value="lend">Lend</option>
-                                <option value="borrow">Borrow Request</option>
-                                <option value="sell">Sell</option>
-                                <option value="request">Request</option>
-                                <option value="lost">Lost Item</option>
-                                <option value="found">Found Item</option>
-                                <option value="news">News/Announcement</option>
+                                {% for value, label in post_types %}
+                                    <option value="{{ value }}">{{ label }}</option>
+                                {% endfor %}
                             </select>
+                            <div class="invalid-feedback" data-error-for="post_type"></div>
                         </div>
+                    </div>
 
-                        <!-- Location -->
-                        <div class="mb-3">
-                            <label class="form-label">Location *</label>
-                            <input type="text" name="location" class="form-control" placeholder="Enter location" required>
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Location <span class="text-danger">*</span></label>
+                            <input type="text" name="location" class="form-control" placeholder="e.g., Sector 62, Noida" value="{{ user.location|default:'' }}" required>
+                            <div class="invalid-feedback" data-error-for="location"></div>
                         </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Price (₹) <span class="text-muted fw-normal">(Optional)</span></label>
+                            <input type="number" name="price" class="form-control" step="0.01" min="0" placeholder="Leave blank if free">
+                            <div class="invalid-feedback" data-error-for="price"></div>
+                        </div>
+                    </div>
 
-                        <!-- Price -->
-                        <div class="mb-3">
-                            <label class="form-label">Price (₹)</label>
-                            <input type="number" name="price" class="form-control" step="0.01" placeholder="0.00">
-                        </div>
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">Expires At <span class="text-muted fw-normal">(Optional)</span></label>
+                        <input type="datetime-local" name="expire_at" class="form-control">
+                        <div class="invalid-feedback" data-error-for="expire_at"></div>
+                    </div>
 
-                        <!-- Expire At -->
-                     <div class="mb-3">
-    <label class="form-label">Expires At</label>
-    <input 
-        type="datetime-local" 
-        name="expire_at" 
-        class="form-control"
-        value="{{ default_expire|default:'' }}"
-    >
-</div>
-                        <!-- Images -->
-                        <div class="mb-3">
-                            <label class="form-label">Images</label>
-                            <input type="file" id="id_images" name="images" multiple accept="image/*" class="form-control">
-                            <ul id="imageList" class="list-group mt-3"></ul>
+                    <!-- Drag & Drop Images -->
+                    <div class="mb-4">
+                        <label class="form-label fw-semibold">Photos <span class="text-muted fw-normal">(Optional)</span></label>
+                        <div class="hh-dropzone" id="dropzone">
+                            <i class="fas fa-cloud-upload-alt fa-2x text-primary mb-2"></i>
+                            <div class="fw-semibold">Click or drag &amp; drop images here</div>
+                            <div class="small text-muted">PNG, JPG, WEBP supported</div>
+                            <input type="file" id="id_images" name="images" multiple accept="image/*" class="d-none">
                         </div>
+                        <div id="imagePreviewGrid" class="row g-2 mt-2"></div>
+                    </div>
 
-                        <!-- Buttons -->
-                        <div class="d-flex justify-content-between">
-                            <a href="{% url 'posts:home' %}" class="btn btn-secondary">
-                                <i class="bi bi-arrow-left me-1"></i>Cancel
-                            </a>
-                            <button type="submit" class="btn btn-primary">
-                                <i class="bi bi-check-lg me-1"></i>Create Post
-                            </button>
-                        </div>
-                    </form>
-                </div>
+                    <div class="d-flex justify-content-between pt-2">
+                        <a href="{% url 'posts:home' %}" class="btn btn-outline-secondary">
+                            <i class="fas fa-arrow-left me-1"></i>Cancel
+                        </a>
+                        <button type="submit" class="btn btn-primary px-4" id="submitBtn">
+                            <i class="fas fa-paper-plane me-2"></i>Publish Post
+                        </button>
+                    </div>
+                </form>
             </div>
         </div>
     </div>
 </div>
 
-<!-- JS for Preview & Submit -->
 <script>
 const form = document.getElementById("postForm");
 const input = document.getElementById("id_images");
-const imageList = document.getElementById("imageList");
+const dropzone = document.getElementById("dropzone");
+const previewGrid = document.getElementById("imagePreviewGrid");
+const submitBtn = document.getElementById("submitBtn");
+const errorBanner = document.getElementById("formErrorBanner");
 let filesArray = [];
 
-input.addEventListener("change", () => {
-    filesArray = Array.from(input.files);
-    renderList();
+dropzone.addEventListener("click", () => input.click());
+dropzone.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    dropzone.classList.add("dragover");
 });
+dropzone.addEventListener("dragleave", () => dropzone.classList.remove("dragover"));
+dropzone.addEventListener("drop", (e) => {
+    e.preventDefault();
+    dropzone.classList.remove("dragover");
+    addFiles(e.dataTransfer.files);
+});
+input.addEventListener("change", () => addFiles(input.files));
 
-function renderList() {
-    imageList.innerHTML = "";
+function addFiles(fileList) {
+    Array.from(fileList).forEach(file => {
+        if (file.type.startsWith("image/")) {
+            filesArray.push(file);
+        }
+    });
+    renderPreviews();
+}
+
+function renderPreviews() {
+    previewGrid.innerHTML = "";
     filesArray.forEach((file, index) => {
-        const li = document.createElement("li");
-        li.className = "list-group-item d-flex justify-content-between align-items-center";
-
-        const fileInfo = document.createElement("div");
-        fileInfo.textContent = file.name;
-
-        const removeBtn = document.createElement("button");
-        removeBtn.className = "btn btn-sm btn-danger";
-        removeBtn.textContent = "Remove";
-        removeBtn.onclick = () => {
-            filesArray.splice(index, 1);
-            renderList();
+        const col = document.createElement("div");
+        col.className = "col-4 col-sm-3";
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            col.innerHTML = `
+                <div class="position-relative border rounded-3 overflow-hidden">
+                    <img src="${e.target.result}" class="w-100" style="height: 96px; object-fit: cover;">
+                    <button type="button" class="btn btn-danger btn-sm position-absolute top-0 end-0 m-1 rounded-circle"
+                            style="width:26px;height:26px;padding:0;" onclick="removeFile(${index})">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
         };
-
-        li.appendChild(fileInfo);
-        li.appendChild(removeBtn);
-        imageList.appendChild(li);
+        reader.readAsDataURL(file);
+        previewGrid.appendChild(col);
     });
 }
 
-// Submit form via JS
+window.removeFile = function(index) {
+    filesArray.splice(index, 1);
+    renderPreviews();
+};
+
 form.addEventListener("submit", (e) => {
     e.preventDefault();
+    errorBanner.classList.add("d-none");
+    form.querySelectorAll(".is-invalid").forEach(el => el.classList.remove("is-invalid"));
 
-    const formData = new FormData();
-    formData.append("title", form.title.value);
-    formData.append("description", form.description.value);
-    formData.append("category", form.category.value);
-    formData.append("post_type", form.post_type.value);
-    formData.append("location", form.location.value);
-    formData.append("price", form.price.value);
-    formData.append("expire_at", form.expire_at.value);
-    formData.append("csrfmiddlewaretoken", form.querySelector('[name=csrfmiddlewaretoken]').value);
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin me-2"></i>Publishing...';
 
-    filesArray.forEach(file => {
-        formData.append("images", file);
-    });
+    const formData = new FormData(form);
+    formData.delete("images");
+    filesArray.forEach(file => formData.append("images", file));
 
     fetch("{% url 'posts:create' %}", {
         method: "POST",
@@ -156,15 +177,30 @@ form.addEventListener("submit", (e) => {
     })
     .then(res => res.json())
     .then(data => {
-        if(data.success){
-            alert("✅ Post created successfully!");
+        if (data.success) {
             window.location.href = data.redirect_url;
         } else {
-            let errors = JSON.parse(data.errors);
-            alert("❌ Please correct errors:\n" + JSON.stringify(errors, null, 2));
+            const errs = data.errors || {};
+            const messages = [];
+            Object.entries(errs).forEach(([field, msg]) => {
+                messages.push(msg);
+                const fieldEl = form.querySelector(`[name="${field}"]`);
+                const errEl = form.querySelector(`[data-error-for="${field}"]`);
+                if (fieldEl) fieldEl.classList.add("is-invalid");
+                if (errEl) errEl.textContent = msg;
+            });
+            errorBanner.textContent = messages.join(" ") || "Please fix the highlighted fields.";
+            errorBanner.classList.remove("d-none");
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = '<i class="fas fa-paper-plane me-2"></i>Publish Post';
         }
     })
-    .catch(err => console.error(err));
+    .catch(() => {
+        errorBanner.textContent = "Something went wrong while submitting. Please try again.";
+        errorBanner.classList.remove("d-none");
+        submitBtn.disabled = false;
+        submitBtn.innerHTML = '<i class="fas fa-paper-plane me-2"></i>Publish Post';
+    });
 });
 </script>
 {% endblock %}

@@ -69,10 +69,23 @@ class PostForm(forms.ModelForm):
         self.fields['category'].label = 'Category'
         self.fields['post_type'].label = 'Type'
         self.fields['location'].label = 'Location'
-        self.fields['price'].label = 'Price ($)'
-        self.fields['price'].help_text = 'Leave blank if not applicable'
+        self.fields['price'].label = 'Price (₹)'
+        self.fields['price'].help_text = 'Leave blank if free / not applicable'
         self.fields['expire_at'].label = 'Expires At'
         self.fields['expire_at'].help_text = 'Optional: When should this post expire?'
+
+
+class PostEditForm(PostForm):
+    class Meta(PostForm.Meta):
+        fields = ('title', 'description', 'category', 'post_type', 'status', 'location', 'price', 'images', 'expire_at')
+        widgets = {
+            **PostForm.Meta.widgets,
+            'status': forms.Select(attrs={'class': 'form-select'}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['status'].label = 'Status'
 
 
 class PostSearchForm(forms.Form):
